@@ -15,6 +15,7 @@ Kanal ile Telegram grubu arasında mesajlar karşılıklı aktarılabilir. Özel
 ## Kullanım kılavuzu
 
 - [Son kullanıcı kılavuzu – GitHub üzerinden okuyun](docs/Son_Kullanici_Kilavuzu.md)
+- [Son kullanıcı kılavuzu – PDF](docs/Son_Kullanici_Kilavuzu.pdf)
 
 ## Bilgi komutları
 
@@ -61,9 +62,9 @@ Home Assistant OS üzerinde yerel eklenti olarak çalışır. BETA8 paketinde aa
 
 ## Home Assistant mağazası üzerinden kurulum
 
-**Dağıtım durumu:** Depo tanımı eklendi. BETA8 eklenti klasörünün GitHub'a yüklenmesi ve HAOS üzerinde mağazadan kurulum testi henüz tamamlanmadı.
+**Dağıtım durumu:** BETA8 kaynak dosyaları ve depo tanımı GitHub'a yüklendi. HAOS üzerinde mağazadan canlı kurulum testi henüz yapılmadı.
 
-Kaynak klasör yüklendikten sonra:
+Kurulum adımları:
 
 1. Home Assistant → Ayarlar → Uygulamalar/Eklentiler → Mağaza → Depolar bölümünü açın.
 2. `https://github.com/TA1FM/TA1FM-MeshBot-HA` adresini ekleyin.
