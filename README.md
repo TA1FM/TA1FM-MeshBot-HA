@@ -1,0 +1,66 @@
+# TA1FM MeshBot – Home Assistant Edition
+
+**V1.0.0 BETA8** · Meshtastic ↔ APRS ↔ Telegram
+
+TA1FM MeshBot, Home Assistant üzerinden Meshtastic kanalında bilgi servisleri sunan ve APRS-IS ile Telegram arasında çift yönlü mesajlaşmayı sağlayan amatör telsiz projesidir.
+
+## TAMESH ağına katılın
+
+- Meshtastic: **CH-TA1FM (CH2)**
+- APRS köprü çağrı işareti: **TA1FM-12**
+- Telegram: [TAMESH grubuna katılın](https://t.me/+82dIIwXkzi9hZGRk)
+
+Kanal ile Telegram grubu arasında mesajlar karşılıklı aktarılabilir. Özel bilgi paylaşmayın ve amatör telsiz ağ kurallarına uyun.
+
+## Kullanım kılavuzu
+
+- [Son kullanıcı kılavuzu – GitHub üzerinden okuyun](docs/Son_Kullanici_Kilavuzu.md)
+
+## Bilgi komutları
+
+CH-TA1FM kanalına aşağıdaki komutları normal metin mesajı olarak gönderin:
+
+| Komut | Açıklama |
+|---|---|
+| `/bot ping` | Bağlantı, RSSI, SNR ve hop bilgisi |
+| `/bot hava 59` | Tekirdağ hava durumu |
+| `/bot yarin 34` | İstanbul için yarının hava tahmini |
+| `/bot piyasa` | Döviz, altın ve gümüş bilgileri |
+| `/bot deprem` | Türkiye ve yakın çevresindeki son depremler |
+| `/bot haber` | Haber başlıkları (servis açıksa) |
+| `/bot sistem` | Sürüm ve çalışma durumu |
+| `/bot yardim` | Yardım menüsü |
+
+TAMESH ağında bilgi komutu ön eki `/bot` olarak ayarlanmıştır. Diğer kurulumlarda yönetici tarafından değiştirilebilir. İller plaka kodu veya ad ile sorgulanabilir.
+
+## Mesajlaşma örnekleri
+
+| Nereden | Nereye | Gönderilecek mesaj |
+|---|---|---|
+| Meshtastic CH2 | Telegram TAMESH | `Herkese selam 73` |
+| Telegram TAMESH | Meshtastic CH2 | `Herkese selam 73` |
+| Meshtastic CH2 | APRS TA1FM-9 | `/aprs TA1FM-9 Merhaba 73` |
+| APRS | Meshtastic CH2 | Alıcı: `TA1FM-12`, mesaj: `CH2 Merhaba 73` |
+| Ayrı APRS Telegram botu | Meshtastic CH2 | `/aprs TA1FM-12 CH2 Merhaba 73` |
+
+Köprülerin ve ilgili kanal izinlerinin açık olması gerekir. Telegram komut modu etkinse normal sohbet yerine `/mesh Mesaj` kullanılır. TAMESH grubunda `/bot` veya `/aprs` yazmak doğrudan bilgi sorgusu veya APRS komutu çalıştırmaz. Ayrı APRS Telegram botuna erişim ayrıca yetkilendirilir.
+
+## Özellikler
+
+- Open-Meteo hava tahminleri, AFAD deprem bilgileri, TCMB ve Gold-API piyasa verileri, RSS haber başlıkları.
+- İsteğe bağlı otomatik hava/deprem yayınları ve zamanlanmış kanal mesajları.
+- APRS-IS köprüsü, isteğe bağlı ACK ve özgün kanal/DM yönlendirmesi.
+- Telegram grup köprüsü; iki yön bağımsız açılıp kapatılabilir.
+- TX kuyruğu, kullanıcı süre koruması, tekrar/döngü önleme, loglar ve ayar yedeği.
+
+## Kurulum notları
+
+Home Assistant OS üzerinde yerel eklenti olarak çalışır. BETA8 paketinde aarch64 ve amd64 mimarileri belirtilmiştir. Mevcut [Meshtastic UI HA](https://github.com/Daring-Designs/meshtastic-ui-ha) entegrasyonunun v1.2.0-rc.1 veya uyumlu sürümü kullanılır. Paket içindeki README yönetici kurulum ve güncelleme adımlarını içerir.
+
+**Yeni kurulum:** BETA8 paketinde varsayılan ön ek `/ai` olarak gelir. TAMESH ile aynı komutları kullanmak için Genel ve haberleşme → Komut ön eki alanını `/bot` olarak ayarlayın. Kendi Telegram bot token'ınızı ve grup ID'nizi, APRS çağrı işaretinizi ve gerekli erişim bilgilerini kullanın. Bunları herkese açık depoya yüklemeyin.
+
+## Sürüm durumu
+
+BETA8: Telegram ↔ Meshtastic iki yönlü canlı test, kullanıcı tarafından başarıyla doğrulanmıştır. APRS köprüsü önceki canlı testlerde çalışmıştır; BETA8 ACK değişiklikleri ve uzun süreli kararlılık için testler devam etmektedir. Bu bir beta sürümdür. Deprem servisi erken uyarı sistemi değildir; RF teslimi garanti edilmez.
+
+**TA1FM · 73!**
