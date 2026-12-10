@@ -59,6 +59,19 @@ Home Assistant OS üzerinde yerel eklenti olarak çalışır. BETA8 paketinde aa
 
 **Yeni kurulum:** BETA8 paketinde varsayılan ön ek `/ai` olarak gelir. TAMESH ile aynı komutları kullanmak için Genel ve haberleşme → Komut ön eki alanını `/bot` olarak ayarlayın. Kendi Telegram bot token'ınızı ve grup ID'nizi, APRS çağrı işaretinizi ve gerekli erişim bilgilerini kullanın. Bunları herkese açık depoya yüklemeyin.
 
+## Home Assistant mağazası üzerinden kurulum
+
+**Dağıtım durumu:** Depo tanımı eklendi. BETA8 eklenti klasörünün GitHub'a yüklenmesi ve HAOS üzerinde mağazadan kurulum testi henüz tamamlanmadı.
+
+Kaynak klasör yüklendikten sonra:
+
+1. Home Assistant → Ayarlar → Uygulamalar/Eklentiler → Mağaza → Depolar bölümünü açın.
+2. `https://github.com/TA1FM/TA1FM-MeshBot-HA` adresini ekleyin.
+3. TA1FM MeshBot'u seçin, yükleyin ve başlatın.
+4. Web UI üzerinden kanal ve komut ön eki ayarlarını yapın. TAMESH için ön ek `/bot` olmalıdır.
+
+Yerel eklentiden geçişte önce HA ve panel ayar yedeği alın. Yerel kurulum ile depo kurulumu ayrı örnekler olabilir; eskisini durdurun, iki botu aynı anda çalıştırmayın. Panel yedeğinde bulunmayan Telegram token'ını ve APRS parolasını yeniden girin. Eski eklentiyi test tamamlanmadan kaldırmayın.
+
 ## Sürüm durumu
 
 BETA8: Telegram ↔ Meshtastic iki yönlü canlı test, kullanıcı tarafından başarıyla doğrulanmıştır. APRS köprüsü önceki canlı testlerde çalışmıştır; BETA8 ACK değişiklikleri ve uzun süreli kararlılık için testler devam etmektedir. Bu bir beta sürümdür. Deprem servisi erken uyarı sistemi değildir; RF teslimi garanti edilmez.
