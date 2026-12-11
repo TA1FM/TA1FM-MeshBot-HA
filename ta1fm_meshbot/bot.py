@@ -48,7 +48,7 @@ NEWS_FEEDS = {
     'trt_dunya': ('TRT Haber', 'https://www.trthaber.com/dunya_articles.rss'),
     'ntv': ('NTV', 'https://www.ntv.com.tr/gundem.rss'),
 }
-HELP = 'MeshBot | Komutlar\n{p} ping\n{p} hava 59\n{p} yarin 59\n{p} piyasa\n{p} deprem\n{p} sistem\n{p} yardim\n01-81 il plakası.'
+HELP = 'MeshBot | Komutlar\n{p} ping\n{p} hava il plakası\n{p} yarin il plakası\n{p} piyasa\n{p} deprem\n{p} sistem\n{p} yardim'
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
 
 
@@ -425,7 +425,7 @@ class Bot:
         if cmd=='haber': return await self.news_answer() if self.cfg['news'] else 'Haber servisi kapalı.'
         if cmd=='yardim':
             # Keep every command intact even with a long custom prefix.
-            return HELP.format(p=p)+('\n'+p+' haber' if self.cfg['news'] else '') if byte_len(HELP.format(p=p)+('\n'+p+' haber' if self.cfg['news'] else ''))<=MAX_BYTES else f'MeshBot | Komutlar ({p})\nping, hava 59, yarin 59, piyasa, deprem, sistem, yardim'+(', haber' if self.cfg['news'] else '')
+            return HELP.format(p=p)+('\n'+p+' haber' if self.cfg['news'] else '') if byte_len(HELP.format(p=p)+('\n'+p+' haber' if self.cfg['news'] else ''))<=MAX_BYTES else f'MeshBot | Komutlar ({p})\nping, hava il plakası, yarin il plakası, piyasa, deprem, sistem, yardim'+(', haber' if self.cfg['news'] else '')
         if cmd=='sistem': return f"MeshBot | V{VERSION}\nHA: {'bağlı' if self.connected else 'kapalı'}\nSüre: {int((time.monotonic()-self.started)/60)} dk\nRX: {self.stats['rx']}\nTX: {self.stats['tx']}"
         if cmd not in ('hava','yarin'): return f'Bilinmeyen komut. {p} yardim'
         if not self.cfg['weather']: return 'Hava servisi kapalı.'

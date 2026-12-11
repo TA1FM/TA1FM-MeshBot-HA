@@ -1,6 +1,6 @@
 # TA1FM MeshBot – Home Assistant Edition
 
-**V1.0.0 BETA9** · Meshtastic ↔ APRS ↔ Telegram
+**V1.0.0 BETA9.1** · Meshtastic ↔ APRS ↔ Telegram
 
 TA1FM MeshBot, Home Assistant üzerinden Meshtastic kanalında bilgi servisleri sunan ve APRS-IS ile Telegram arasında çift yönlü mesajlaşmayı sağlayan amatör telsiz projesidir.
 
@@ -62,7 +62,7 @@ Home Assistant OS üzerinde yerel eklenti olarak çalışır. BETA9 paketinde aa
 
 ## Home Assistant mağazası üzerinden kurulum
 
-**Dağıtım durumu:** BETA8'in HA mağazasından kurulumu kullanıcı tarafından doğrulandı. BETA9 kaynakları yayımlandı; mağazadan canlı güncelleme testi henüz yapılmadı.
+**Dağıtım durumu:** BETA8'in HA mağazasından kurulumu ve BETA9 otomatik güncellemesi kullanıcı tarafından doğrulandı. BETA9.1 kaynakları yayımlandı; yeni sürümün canlı testi bekleniyor.
 
 Kurulum adımları:
 
@@ -75,7 +75,9 @@ Yerel eklentiden geçişte önce HA ve panel ayar yedeği alın. Yerel kurulum i
 
 ## Sürüm durumu
 
-BETA9: emojili AFAD bildirimi (derinlik, ölçüm türü, saniyeli Türkiye saati; MeshBot etiketi yok), tam ayar yedeği, eski yedek uyumu ve varsayılan `/bot`. Yerel testler başarılı; canlı HAOS güncellemesi bekleniyor.
+BETA9.1: yardım mesajı düzenlendi; hava ve yarin için il plakası gösterimi, ayrı plaka notu kaldırıldı. Haber servisi açıksa haber komutu listelenir.
+
+BETA9: emojili AFAD bildirimi (derinlik, ölçüm türü, saniyeli Türkiye saati; MeshBot etiketi yok), tam ayar yedeği, eski yedek uyumu ve varsayılan `/bot`. Yerel testler başarılı; HAOS otomatik güncellemesi kullanıcı tarafından doğrulandı.
 
 BETA8: Telegram ↔ Meshtastic iki yönlü canlı test, kullanıcı tarafından başarıyla doğrulanmıştır. APRS köprüsü önceki canlı testlerde çalışmıştır; BETA8 ACK değişiklikleri ve uzun süreli kararlılık için testler devam etmektedir. Bu bir beta sürümdür. Deprem servisi erken uyarı sistemi değildir; RF teslimi garanti edilmez.
 

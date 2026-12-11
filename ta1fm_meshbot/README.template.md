@@ -1,5 +1,7 @@
 # TA1FM MeshBot – Home Assistant Edition V__VERSION__
 
+BETA9.1: yardım mesajındaki hava ve yarın örnekleri il plakası olarak gösterilir; gereksiz plaka açıklaması kaldırıldı. Haber komutu servis açıksa gösterilir.
+
 BETA8 üzerine güncelleme. Mevcut Daring-Designs Meshtastic UI v1.2.0-rc.1 veya uyumlu sonraki sürüm üzerinden HA olayları/eylemleri ile çalışır; ikinci radyo bağlantısı açmaz. SUPERVISOR_TOKEN otomatik sağlanır.
 
 ## BETA8'den yükseltme (HAOS, aarch64 / amd64)

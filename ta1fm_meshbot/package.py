@@ -6,7 +6,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from version import RELEASE, VERSION
 
 ROOT=Path(__file__).resolve().parent
-if not re.fullmatch(r'\d+\.\d+\.\d+(?:-beta\d+)?', RELEASE):
+if not re.fullmatch(r'\d+\.\d+\.\d+(?:-beta\d+(?:\.\d+)*)?', RELEASE):
     raise SystemExit('Invalid RELEASE')
 config=ROOT/'config.yaml'
 text,n=re.subn(r'(?m)^version:.*$',f'version: "{RELEASE}"',config.read_text())

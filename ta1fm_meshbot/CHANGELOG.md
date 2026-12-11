@@ -1,5 +1,10 @@
 # Sürüm geçmişi
 
+## 1.0.0-beta9.1
+- Yardım mesajında hava ve yarin komutları için il plakası gösterimi; ayrı 01-81 açıklaması kaldırıldı.
+- Haber servisi açıksa haber komutu listede kalır. Uzun özel komut ön eklerinde kısa yardım biçimi korunur.
+- Merkezi sürüm ve paketleme doğrulaması noktalı beta sürümünü destekler.
+
 ## 1.0.0-beta9
 - Otomatik AFAD deprem bildirimi: emoji, derinlik, ölçüm türü, saniyeli Türkiye saati; MeshBot etiketi yok.
 - Tam JSON yedek: token ve passcode dahil; eski yedeklerde eksik bilgiler için köprü kapatma ve uyarı.

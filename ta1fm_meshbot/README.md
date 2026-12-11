@@ -1,4 +1,6 @@
-# TA1FM MeshBot – Home Assistant Edition V1.0.0 BETA9
+# TA1FM MeshBot – Home Assistant Edition V1.0.0 BETA9.1
+
+BETA9.1: yardım mesajındaki hava ve yarın örnekleri il plakası olarak gösterilir; gereksiz plaka açıklaması kaldırıldı. Haber komutu servis açıksa gösterilir.
 
 BETA8 üzerine güncelleme. Mevcut Daring-Designs Meshtastic UI v1.2.0-rc.1 veya uyumlu sonraki sürüm üzerinden HA olayları/eylemleri ile çalışır; ikinci radyo bağlantısı açmaz. SUPERVISOR_TOKEN otomatik sağlanır.
 
@@ -6,7 +8,7 @@ BETA8 üzerine güncelleme. Mevcut Daring-Designs Meshtastic UI v1.2.0-rc.1 veya
 GitHub mağazasından yükleyenler, HA mağazasından güncellemeyi doğrudan uygulayabilir; aşağıdaki ZIP yöntemi yerel kurulum içindir.
 1. HA yedeği alın. BETA8 eklentisini durdurun; kaldırmayın. Eski ZIP'i geri dönüş için saklayın.
 2. ZIP içindeki `ta1fm_meshbot` klasörünün dosyalarını mevcut `/addons/ta1fm_meshbot/` dizinine üzerine yazın. Yeni slug oluşturmayın. `/data/settings.json` eklentinin kalıcı verisidir; dosya aktarımı bu dizine yapılmaz.
-3. HA uygulama/eklenti mağazasında sağ üst menüden güncellemeleri kontrol edin/yeniden yükleyin. Mevcut TA1FM MeshBot uygulamasında 1.0.0-beta9 güncellemesini uygulayın ve başlatın. Tarayıcıda paneli yenileyin.
+3. HA uygulama/eklenti mağazasında sağ üst menüden güncellemeleri kontrol edin/yeniden yükleyin. Mevcut TA1FM MeshBot uygulamasında 1.0.0-beta9.1 güncellemesini uygulayın ve başlatın. Tarayıcıda paneli yenileyin.
 4. Ayarların korunduğunu doğrulayın: CH2 (CH-TA1FM ise), yalnızca kanal, geldiği kanal/özel mesaj, MQTT RX tercihi mevcut ayara göre; varsayılan kapalı. Yeni kurulum varsayılanı da CH2 ve kanal cevabıdır. BETA1 PING TEST otomasyonu kapalı kalmalıdır. Otomatik deprem bildirimi varsayılan kapalıdır.
 5. Komutları sırayla test edin; aynı kullanıcı için varsayılan 30 sn ara bırakın. Diğer kanallardan gelen sorgulara cevap verilmemelidir.
 
