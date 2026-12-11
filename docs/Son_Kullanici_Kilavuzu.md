@@ -5,6 +5,7 @@ Meshtastic, Telegram ve APRS arasında mesajlaşma ve bilgi sorgulama. Bu kılav
 
 ### 1. Meshtastic üzerinden bilgi almak
 (NOT: CH0 TAMESH - CH1 TEKİRDAĞ - CH2 TEST , KANALLARIDIR)
+
 Meshtastic uygulamasında **CH-TA1FM (CH2)** kanalını açın. Aşağıdaki komutlardan birini normal kanal mesajı olarak gönderin. Komutun başındaki `/` işaretini unutmayın.
 
 | Gönderilecek mesaj | Ne işe yarar? |
