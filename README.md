@@ -1,6 +1,6 @@
 # TA1FM MeshBot – Home Assistant Edition
 
-**V1.0.0 BETA8** · Meshtastic ↔ APRS ↔ Telegram
+**V1.0.0 BETA9** · Meshtastic ↔ APRS ↔ Telegram
 
 TA1FM MeshBot, Home Assistant üzerinden Meshtastic kanalında bilgi servisleri sunan ve APRS-IS ile Telegram arasında çift yönlü mesajlaşmayı sağlayan amatör telsiz projesidir.
 
@@ -15,7 +15,7 @@ Kanal ile Telegram grubu arasında mesajlar karşılıklı aktarılabilir. Özel
 ## Kullanım kılavuzu
 
 - [Son kullanıcı kılavuzu – GitHub üzerinden okuyun](docs/Son_Kullanici_Kilavuzu.md)
-- [Son kullanıcı kılavuzu – PDF](docs/Son_Kullanici_Kilavuzu.pdf)
+- [Son kullanıcı kılavuzu – PDF (BETA8; temel komutlar geçerli)](docs/Son_Kullanici_Kilavuzu.pdf)
 
 ## Bilgi komutları
 
@@ -56,13 +56,13 @@ Köprülerin ve ilgili kanal izinlerinin açık olması gerekir. Telegram komut 
 
 ## Kurulum notları
 
-Home Assistant OS üzerinde yerel eklenti olarak çalışır. BETA8 paketinde aarch64 ve amd64 mimarileri belirtilmiştir. Mevcut [Meshtastic UI HA](https://github.com/Daring-Designs/meshtastic-ui-ha) entegrasyonunun v1.2.0-rc.1 veya uyumlu sürümü kullanılır. Paket içindeki README yönetici kurulum ve güncelleme adımlarını içerir.
+Home Assistant OS üzerinde yerel eklenti olarak çalışır. BETA9 paketinde aarch64 ve amd64 mimarileri belirtilmiştir. Mevcut [Meshtastic UI HA](https://github.com/Daring-Designs/meshtastic-ui-ha) entegrasyonunun v1.2.0-rc.1 veya uyumlu sürümü kullanılır. Paket içindeki README yönetici kurulum ve güncelleme adımlarını içerir.
 
-**Yeni kurulum:** BETA8 paketinde varsayılan ön ek `/ai` olarak gelir. TAMESH ile aynı komutları kullanmak için Genel ve haberleşme → Komut ön eki alanını `/bot` olarak ayarlayın. Kendi Telegram bot token'ınızı ve grup ID'nizi, APRS çağrı işaretinizi ve gerekli erişim bilgilerini kullanın. Bunları herkese açık depoya yüklemeyin.
+**Yeni kurulum:** BETA9 varsayılan ön eki `/bot` olarak kullanır; mevcut kurulumların kayıtlı ön eki korunur. Kendi Telegram bot token'ınızı ve grup ID'nizi, APRS çağrı işaretinizi ve gerekli erişim bilgilerini kullanın. Bunları herkese açık depoya yüklemeyin.
 
 ## Home Assistant mağazası üzerinden kurulum
 
-**Dağıtım durumu:** BETA8 kaynak dosyaları ve depo tanımı GitHub'a yüklendi. HAOS üzerinde mağazadan canlı kurulum testi henüz yapılmadı.
+**Dağıtım durumu:** BETA8'in HA mağazasından kurulumu kullanıcı tarafından doğrulandı. BETA9 kaynakları yayımlandı; mağazadan canlı güncelleme testi henüz yapılmadı.
 
 Kurulum adımları:
 
@@ -71,9 +71,11 @@ Kurulum adımları:
 3. TA1FM MeshBot'u seçin, yükleyin ve başlatın.
 4. Web UI üzerinden kanal ve komut ön eki ayarlarını yapın. TAMESH için ön ek `/bot` olmalıdır.
 
-Yerel eklentiden geçişte önce HA ve panel ayar yedeği alın. Yerel kurulum ile depo kurulumu ayrı örnekler olabilir; eskisini durdurun, iki botu aynı anda çalıştırmayın. Panel yedeğinde bulunmayan Telegram token'ını ve APRS parolasını yeniden girin. Eski eklentiyi test tamamlanmadan kaldırmayın.
+Yerel eklentiden geçişte önce HA ve panel ayar yedeği alın. Yerel kurulum ile depo kurulumu ayrı örnekler olabilir; eskisini durdurun, iki botu aynı anda çalıştırmayın. BETA9 tam JSON ayar yedeği Telegram token'ı ve APRS passcode'u içerir; dosya şifrelenmemiştir, özel saklayın ve GitHub'a yüklemeyin. BETA8 yedeğinde eksik olan bilgiler kayıtlıysa korunur; aksi halde ilgili köprü kapalı yüklenir. Eski eklentiyi test tamamlanmadan kaldırmayın.
 
 ## Sürüm durumu
+
+BETA9: emojili AFAD bildirimi (derinlik, ölçüm türü, saniyeli Türkiye saati; MeshBot etiketi yok), tam ayar yedeği, eski yedek uyumu ve varsayılan `/bot`. Yerel testler başarılı; canlı HAOS güncellemesi bekleniyor.
 
 BETA8: Telegram ↔ Meshtastic iki yönlü canlı test, kullanıcı tarafından başarıyla doğrulanmıştır. APRS köprüsü önceki canlı testlerde çalışmıştır; BETA8 ACK değişiklikleri ve uzun süreli kararlılık için testler devam etmektedir. Bu bir beta sürümdür. Deprem servisi erken uyarı sistemi değildir; RF teslimi garanti edilmez.
 

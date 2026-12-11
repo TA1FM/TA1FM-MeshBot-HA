@@ -29,7 +29,7 @@ EVENT = 'meshtastic_ui_message_received'
 MAX_BYTES = 200
 BRAND = 'MeshBot'
 
-DEFAULT = dict(enabled=True, prefix='/ai', channels='2',
+DEFAULT = dict(enabled=True, prefix='/bot', channels='2',
                scope='channel', reply='same', cooldown=30, tx_gap=10, cache_minutes=10,
                default_city='59', allow_mqtt=False, weather=True, market=True, earthquake=True,
                market_usd=True, market_eur=True, market_gbp=True, market_gold=True, market_ounce=True, market_silver=True,
@@ -135,7 +135,7 @@ def validate(obj):
             if type(obj[k]) is not bool: raise ValueError(k)
             s[k] = obj[k]
     prefix = str(obj.get('prefix', s['prefix'])).strip().lower()
-    if not re.fullmatch(r'/[a-z0-9]{1,12}', prefix): raise ValueError('Komut öneki /ai biçiminde olmalı.')
+    if not re.fullmatch(r'/[a-z0-9]{1,12}', prefix): raise ValueError('Komut öneki /bot biçiminde olmalı.')
     s['prefix'] = prefix
     channels = str(obj.get('channels', s['channels'])).strip()
     if not re.fullmatch(r'[0-7](?:\s*,\s*[0-7])*', channels): raise ValueError('Kanallar 0,1,2 biçiminde olmalı.')
@@ -214,7 +214,10 @@ def validate(obj):
     s['aprs_entry']=str(obj.get('aprs_entry',s['aprs_entry'])).strip()
     if not re.fullmatch(r'[a-zA-Z0-9.-]{1,253}',s['aprs_host']) or not 1<=s['aprs_port']<=65535 or not 10<=s['aprs_cooldown']<=3600 or len(s['aprs_entry'])>100 or s['aprs_access'] not in ('public','allow'): raise ValueError('APRS ayarları geçersiz.')
     if s['aprs_enabled'] and s['prefix']=='/aprs': raise ValueError('Bilgi komut öneki /aprs olamaz (köprü açık).')
-    if s['aprs_enabled'] and (not CALL.fullmatch(s['aprs_call']) or not re.fullmatch(r'[0-9]{1,5}',s['aprs_pass']) or not set(s['aprs_channels'].split(',')).issubset(s['channels'].split(','))): raise ValueError('APRS için çağrı, passcode ve izinli kanal gerekli.')
+    if s['aprs_enabled']:
+        if not CALL.fullmatch(s['aprs_call']): raise ValueError('APRS çağrı işareti eksik veya geçersiz.')
+        if not re.fullmatch(r'[0-9]{1,5}',s['aprs_pass']): raise ValueError('APRS-IS passcode eksik veya geçersiz.')
+        if not set(s['aprs_channels'].split(',')).issubset(s['channels'].split(',')): raise ValueError('APRS kanalları genel izinli listede olmalı.')
     s['tg_token']=str(obj.get('tg_token',s['tg_token'])).strip()
     s['tg_chat']=str(obj.get('tg_chat',s['tg_chat'])).strip()
     s['tg_channels']=channel_list(obj.get('tg_channels',s['tg_channels']))
@@ -287,8 +290,8 @@ class Bot:
         self.logs.append(line)
         logging.info('[%s] %s', kind, msg)
 
-    def set_cfg(self, obj):
-        obj={k:v for k,v in obj.items() if k not in ('aprs_pass','tg_token') or v}
+    def set_cfg(self, obj, restore=False):
+        obj=dict(obj) if restore else {k:v for k,v in obj.items() if k not in ('aprs_pass','tg_token') or v}
         if obj.pop('tg_clear_token',False) is True:
             obj.update(tg_token='',tg_enabled=False)
         new = validate({**self.cfg, **obj})
@@ -314,6 +317,20 @@ class Bot:
         self.service_cache.clear()
         self.clear_queue()
         self.log('AYAR','Ayarlar kaydedildi; değişen ayarlar için eski kuyruk iptal edildi.')
+
+    def restore_cfg(self, obj):
+        if not isinstance(obj,dict) or not {'prefix','channels'}.issubset(obj):
+            raise ValueError('Geçersiz MeshBot ayar yedeği.')
+        merged={**self.cfg, **{k:v for k,v in obj.items() if k in DEFAULT}}
+        warnings=[]
+        if merged['aprs_enabled'] is True and not merged.get('aprs_pass'):
+            merged['aprs_enabled']=False
+            warnings.append('APRS passcode eksik; köprü kapalı. Bilgiyi girip yeniden etkinleştirin.')
+        if merged['tg_enabled'] is True and not merged.get('tg_token'):
+            merged['tg_enabled']=False
+            warnings.append('Telegram token eksik; köprü kapalı. Bilgiyi girip yeniden etkinleştirin.')
+        self.set_cfg(merged,restore=True)
+        return warnings
 
     def clear_queue(self):
         self.generation += 1
@@ -541,7 +558,13 @@ class Bot:
                     if k in seen or not (34<=lat<=43.5 and 24<=lon<=47 and 0<=mag<=10): continue
                     seen.add(k)
                     loc=' '.join(str(v.get('location') or 'Konum yok').split())
-                    out.append((k,mag,dt,loc))
+                    try:
+                        depth=float(v.get('depth'))
+                        if not math.isfinite(depth) or not 0<=depth<=1000: depth=None
+                    except (ValueError,TypeError,OverflowError): depth=None
+                    kind=str(v.get('type') or '').strip()
+                    if not re.fullmatch(r'[A-Za-z0-9]{1,8}',kind): kind=''
+                    out.append((k,mag,dt,loc,depth,kind))
                 except (ValueError,TypeError,KeyError,AttributeError): continue
             if raw and not out: raise ValueError('AFAD geçerli kayıt yok')
             return sorted(out,key=lambda x:x[2],reverse=True)
@@ -552,7 +575,14 @@ class Bot:
     def quake_message(self, rows, alert=False):
         # Keep every requested event's time and magnitude; shorten only location
         # strings when the actual UTF-8 packet budget makes it unavoidable.
-        title='MeshBot | AFAD DEPREM' if alert else 'MeshBot | AFAD son depremler'
+        if alert:
+            e=rows[0]
+            depth=e[4]
+            depth_text=(f'{depth:.2f}'.rstrip('0').rstrip('.')+' km') if depth is not None else 'YOK'
+            title='🚨 AFAD DEPREM\n📍 '
+            tail=f"\n📈 Büyüklük: {e[1]:.1f}"+(f' ({e[5]})' if e[5] else '')+f"\n⬇️ Derinlik: {depth_text}\n🕒 Saat: {e[2].astimezone(TZ):%H:%M:%S}"
+            return title+limited(e[3],MAX_BYTES-byte_len(title+tail))+tail
+        title='MeshBot | AFAD son depremler'
         base=[self.quake_line(e) for e in rows]
         available=MAX_BYTES-byte_len(title)-sum(byte_len(x)+2 for x in base)
         sizes=[byte_len(e[3]) for e in rows]
@@ -669,7 +699,7 @@ class Bot:
                     result=await self.bridge.from_mesh(d,q)
                 else:
                     result=d['message'] if d['type'] in ('alert','scheduled','bridge_in','bridge_ack','tg_in') else await self.answer(q,d)
-                result=branded(result)
+                result=limited(result) if d['type']=='alert' else branded(result)
                 self.phase='TX bekliyor'
                 await asyncio.sleep(max(0,self.cfg['tx_gap']-(time.monotonic()-self.last_tx)))
                 if gen!=self.generation or not self.cfg['enabled'] or not self.connected or time.monotonic()-received>120 or str(d['channel']) not in self.cfg['channels'].split(','):
@@ -737,7 +767,14 @@ async def main():
     if not token: raise RuntimeError('SUPERVISOR_TOKEN yok; HA eklentisi olarak çalıştırın.')
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as session:
         bot=Bot(session,token)
-        app=web.Application(client_max_size=65536)
+        @web.middleware
+        async def ingress_only(req, handler):
+            # Trust the actual TCP peer, not a client-controlled forwarded header.
+            peer = req.transport.get_extra_info('peername') if req.transport else None
+            if not peer or peer[0] != '172.30.32.2':
+                raise web.HTTPForbidden()
+            return await handler(req)
+        app=web.Application(client_max_size=65536, middlewares=[ingress_only])
         async def index(req):
             html=(BASE/'index.html').read_text().replace('__MESHBOT_VERSION__',VERSION)
             return web.Response(text=html,content_type='text/html',headers={'Cache-Control':'no-store, no-cache, must-revalidate, max-age=0','Pragma':'no-cache','Expires':'0'})
@@ -750,9 +787,20 @@ async def main():
                 bot.set_cfg(obj)
             except (ValueError,TypeError,OverflowError) as ex: return web.json_response({'error':str(ex)},status=400)
             return web.json_response({'ok':True})
+        async def backup(req):
+            if req.headers.get('X-MeshBot')!='1': raise web.HTTPForbidden()
+            return web.json_response(bot.cfg,headers={'Cache-Control':'no-store','Content-Disposition':'attachment; filename="TA1FM_MeshBot_settings.json"'})
+        async def restore(req):
+            if req.headers.get('X-MeshBot')!='1' or req.content_type!='application/json': raise web.HTTPForbidden()
+            try:
+                warnings=bot.restore_cfg(await req.json())
+            except (ValueError,TypeError,OverflowError):
+                return web.json_response({'error':'Yedek geçersiz veya ayarlar uyumsuz. Mevcut ayarlar değiştirilmedi.'},status=400,headers={'Cache-Control':'no-store'})
+            return web.json_response({'ok':True,'warnings':warnings},headers={'Cache-Control':'no-store'})
         async def clear(req):
             if req.headers.get('X-MeshBot')!='1': raise web.HTTPForbidden()
             bot.clear_queue(); bot.log('AYAR','Kuyruk elle temizlendi.'); return web.json_response({'ok':True})
+        app.router.add_post('/api/backup',backup); app.router.add_post('/api/restore',restore)
         app.router.add_post('/api/clear',clear)
         app.router.add_get('/',index); app.router.add_get('/api/state',state); app.router.add_post('/api/settings',settings)
         runner=web.AppRunner(app); await runner.setup(); await web.TCPSite(runner,'0.0.0.0',8099).start()

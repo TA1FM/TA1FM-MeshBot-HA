@@ -1,5 +1,5 @@
 # TA1FM MeshBot
-## Son kullanıcı kılavuzu • V1.0.0 BETA8
+## Son kullanıcı kılavuzu • V1.0.0 BETA9
 
 Meshtastic, Telegram ve APRS arasında mesajlaşma ve bilgi sorgulama. Bu kılavuz, TA1FM sistemini kullanacak kişiler içindir; herhangi bir bot kurmanız gerekmez.
 
@@ -74,5 +74,19 @@ Bu yolun çalışması için ayrı APRS botunda ve MeshBot APRS köprüsünde ge
 
 Yanıt gelmezse önce `/bot ping` ile botu kontrol edin, yeterince bekleyin ve gerekiyorsa sistem yöneticisine bildirin. Her özellik, kanal ve köprü yönetici tarafından açılıp kapatılabilir.
 
-**TA1FM • MeshBot Home Assistant Edition • BETA8**  
+**TA1FM • MeshBot Home Assistant Edition • BETA9**  
 Örnekler mevcut CH-TA1FM / TAMESH / TA1FM-12 düzenine göre hazırlanmıştır.
+
+### BETA9 otomatik deprem bildirimi
+
+Yönetici deprem bildirimlerini açtıysa AFAD kayıtları, seçili eşik ve kanallar üzerinden aşağıdaki örnek biçimde gelir. Telegram aktarımı açıksa aynı içerik gruba da gönderilir. Bu bir örnek, gerçek zamanlı deprem uyarısı değildir.
+
+```text
+🚨 AFAD DEPREM
+📍 Merkez (Bolu)
+📈 Büyüklük: 4.3 (ML)
+⬇️ Derinlik: 7 km
+🕒 Saat: 08:01:58
+```
+
+`/bot deprem` komutunun kısa liste biçimi değişmemiştir.

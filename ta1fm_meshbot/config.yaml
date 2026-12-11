@@ -1,7 +1,8 @@
 name: TA1FM MeshBot
-version: "1.0.0-beta8"
+version: "1.0.0-beta9"
 slug: ta1fm_meshbot
 description: Meshtastic bilgi botu - Home Assistant Edition
+url: https://github.com/TA1FM/TA1FM-MeshBot-HA
 arch:
   - aarch64
   - amd64

@@ -63,7 +63,7 @@ class TelegramBridge:
         if d.get('via_mqtt') and not c['tg_mqtt']: return
         # Ignore relayed Telegram messages, including RF/MQTT echoes.
         if text.startswith('MeshBot | Telegram\n'): return
-        if text.startswith('MeshBot') and not c['tg_botmsg']: return
+        if (text.startswith('MeshBot') or text.startswith('🚨 AFAD DEPREM\n')) and not c['tg_botmsg']: return
         mid=d.get('message_id'); key=(entry,sender,str(mid))
         if mid is not None:
             if key in self.seen: return
@@ -82,7 +82,7 @@ class TelegramBridge:
         if not self.active('tg_out') or not c['tg_botmsg'] or payload.get('to') or d['type']=='tg_in': return
         if str(payload['channel']) not in c['tg_channels'].split(',') or str(payload['channel']) not in c['channels'].split(','): return
         if c['tg_entry'] and payload.get('config_entry_id')!=c['tg_entry']: return
-        self.put(f"📡 CH{payload['channel']} | MeshBot (HA TX)\n\n{payload['message']}")
+        self.put(payload['message'] if d['type']=='alert' else f"📡 CH{payload['channel']} | MeshBot (HA TX)\n\n{payload['message']}")
     def incoming(self, update, started):
         c=self.bot.cfg
         if not self.active('tg_in'): return

@@ -1,0 +1,16 @@
+# TA1FM MeshBot – Kurulum ve kullanım
+
+Bu sürüm Home Assistant OS üzerinde çalışır (aarch64 / amd64). Önceden [Meshtastic UI HA](https://github.com/Daring-Designs/meshtastic-ui-ha) entegrasyonunu kurun ve radyo bağlantısını doğrulayın.
+
+1. Home Assistant → Ayarlar → Uygulamalar/Eklentiler → Mağaza → Depolar bölümüne `https://github.com/TA1FM/TA1FM-MeshBot-HA` adresini ekleyin.
+2. TA1FM MeshBot'u yükleyin ve başlatın; Web UI üzerinden ayarları açın.
+3. Kendi izinli Mesh kanallarınızı seçin. TAMESH örneklerini kullanmak için komut ön ekini `/bot` yapın (paket varsayılanı `/bot`).
+4. İsterseniz kendi çağrı işaretiniz, APRS-IS parolanız, ayrı Telegram bot token'ınız ve kendi grup ID'niz ile köprüleri etkinleştirin. Bunları paylaşmayın.
+5. Önce `/bot ping` (veya seçtiğiniz ön ek ile `ping`) komutuyla, sonra diğer işlevlerle test edin.
+
+Mevcut yerel eklentiden geçiyorsanız önce tam HA yedeği ve panel JSON yedeği alın. BETA9 panel yedeği token ve APRS parolasını içerir; şifrelenmemiş JSON dosyasını özel saklayın. BETA8 yedeğinde bunlar eksikse köprüler kapalı yüklenebilir. GitHub deposundan yüklenen eklenti ayrı bir örnek olabilir; yerel eklentiyi durdurun ve iki örneği aynı anda çalıştırmayın. Yeni örnekte ayarları geri yükleyin; eski yedekse eksik erişim bilgilerini girin. Test tamamlanana kadar eski örneği kaldırmayın.
+
+- [Ayrıntılı teknik açıklamalar](https://github.com/TA1FM/TA1FM-MeshBot-HA/blob/main/ta1fm_meshbot/README.md)
+- [Son kullanıcı kılavuzu](https://github.com/TA1FM/TA1FM-MeshBot-HA/blob/main/docs/Son_Kullanici_Kilavuzu.md)
+
+Web paneli yalnızca HA Ingress üzerinden erişilir. Portu dışarı açmayın. BETA9 sürümü deneme sürümüdür; GitHub üzerinden kurulum canlı test edilmelidir.
