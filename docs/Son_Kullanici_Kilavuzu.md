@@ -91,4 +91,4 @@ Yönetici deprem bildirimlerini açtıysa AFAD kayıtları, seçili eşik ve kan
 🕒 Saat: 08:01:58
 ```
 
-`/bot deprem` komutunun kısa liste biçimi değişmemiştir.
+`/bot deprem`
