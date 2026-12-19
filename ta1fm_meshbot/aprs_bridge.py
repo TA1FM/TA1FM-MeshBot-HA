@@ -58,6 +58,17 @@ class Bridge:
             if not self.ready() or (signature is not None and signature!=self.sig): raise RuntimeError('APRS bağlantısı yok/değişti')
             own=self.bot.cfg['aprs_call']; self.writer.write(f'{own}>APRS,TCPIP*::{target:<9}:{text}\r\n'.encode('ascii'))
             self.last_tx=time.monotonic(); await asyncio.wait_for(self.writer.drain(),10)
+    async def send_object(self,info,signature,guard):
+        if not info.isascii() or not info.isprintable() or not re.fullmatch(r';EQ[0-9A-F]{7}[*_][0-9]{6}z.{19}.{0,43}',info):
+            raise ValueError('APRS obje paketi')
+        async with self.lock:
+            await asyncio.sleep(max(0,self.bot.cfg['tx_gap']-(time.monotonic()-self.last_tx)))
+            if not self.ready() or signature!=self.sig or not guard():
+                raise RuntimeError('APRS bağlantısı/ayarları değişti')
+            own=self.bot.cfg['aprs_call']
+            self.writer.write(f'{own}>APRS,TCPIP*:{info}\r\n'.encode('ascii'))
+            self.last_tx=time.monotonic(); await asyncio.wait_for(self.writer.drain(),10)
+
     async def from_mesh(self,d,q):
         c=self.bot.cfg; p=q.strip().split(maxsplit=1)
         if not c['aprs_enabled'] or not c['aprs_out']: return 'MeshBot | APRS çıkışı kapalı.'
@@ -154,3 +165,4 @@ class Bridge:
                     self.writer.close(); self.writer=None
                 self.pending.clear()
             if sig==self.signature(): await asyncio.sleep(delay); delay=min(60,delay*2)
+
