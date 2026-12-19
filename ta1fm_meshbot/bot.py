@@ -15,6 +15,7 @@ from email.utils import parsedate_to_datetime
 from html import unescape
 from version import VERSION
 from aprs_bridge import Bridge, CALL, calls
+from quake_objects import QuakeObjects
 from telegram_bridge import TelegramBridge, TOKEN, CHAT, tg_users
 from zoneinfo import ZoneInfo
 
@@ -34,6 +35,9 @@ DEFAULT = dict(enabled=True, prefix='/bot', channels='2',
                default_city='59', allow_mqtt=False, weather=True, market=True, earthquake=True,
                market_usd=True, market_eur=True, market_gbp=True, market_gold=True, market_ounce=True, market_silver=True,
                quake_min=2.5, quake_count=3, quake_alert=False, alert_min=4.5, alert_channel='2', alert_entry='',
+               quake_object_enabled=False, quake_object_min=3.0, quake_object_hours=24,
+               quake_object_repeat=30, quake_object_poll=60, quake_object_max=20, quake_object_kill=True,
+               quake_object_lat_min=34.0, quake_object_lat_max=43.5, quake_object_lon_min=24.0, quake_object_lon_max=47.0,
                auto_weather=False, auto_weather_city='59', auto_weather_minutes=60,
                auto_weather_channel='2', auto_weather_entry='', news=False, news_source='trt_gundem',
                news_count=2, news_cache_minutes=15, scheduled_enabled=False, scheduled_messages=[],
@@ -130,7 +134,7 @@ def channel_list(value):
 
 def validate(obj):
     s = dict(DEFAULT)
-    for k in ('enabled','allow_mqtt','weather','market','earthquake','market_usd','market_eur','market_gbp','market_gold','market_ounce','market_silver','quake_alert','auto_weather','news','scheduled_enabled','aprs_enabled','aprs_out','aprs_in','aprs_ack','tg_enabled','tg_out','tg_in','tg_signal','tg_botmsg','tg_mqtt'):
+    for k in ('enabled','allow_mqtt','weather','market','earthquake','market_usd','market_eur','market_gbp','market_gold','market_ounce','market_silver','quake_alert','quake_object_enabled','quake_object_kill','auto_weather','news','scheduled_enabled','aprs_enabled','aprs_out','aprs_in','aprs_ack','tg_enabled','tg_out','tg_in','tg_signal','tg_botmsg','tg_mqtt'):
         if k in obj:
             if type(obj[k]) is not bool: raise ValueError(k)
             s[k] = obj[k]
@@ -147,14 +151,18 @@ def validate(obj):
         n = int(obj.get(k,s[k]))
         if not lo <= n <= hi: raise ValueError(f'{k}: {lo}-{hi}')
         s[k] = n
-    for k,lo,hi in [('quake_min',2,8),('alert_min',2,9)]:
+    for k,lo,hi in [('quake_min',2,8),('alert_min',2,9),('quake_object_min',2,9),('quake_object_lat_min',34,43.5),('quake_object_lat_max',34,43.5),('quake_object_lon_min',24,47),('quake_object_lon_max',24,47)]:
         n=float(obj.get(k,s[k]))
         if not math.isfinite(n) or not lo<=n<=hi: raise ValueError(f'{k}: {lo}-{hi}')
         s[k]=n
-    for k,lo,hi in [('quake_count',1,3),('news_cache_minutes',1,60)]:
+    for k,lo,hi in [('quake_count',1,3),('news_cache_minutes',1,60),('quake_object_hours',1,168),('quake_object_repeat',5,1440),('quake_object_poll',60,3600),('quake_object_max',1,50)]:
         n=int(obj.get(k,s[k]))
         if not lo<=n<=hi: raise ValueError(k)
         s[k]=n
+    if s['quake_object_lat_min']>=s['quake_object_lat_max'] or s['quake_object_lon_min']>=s['quake_object_lon_max']:
+        raise ValueError('APRS deprem bölgesi koordinatları geçersiz.')
+    if s['quake_object_enabled'] and (not s['aprs_enabled'] or not s['earthquake']):
+        raise ValueError('Deprem objeleri için APRS bağlantısı ve deprem servisi açık olmalı.')
     s['alert_channel']=channel_list(obj.get('alert_channel',s['alert_channel']))
     s['alert_entry']=str(obj.get('alert_entry','')).strip()
     if len(s['alert_entry'])>100: raise ValueError('Radyo ID çok uzun')
@@ -285,6 +293,8 @@ class Bot:
             self.cfg['enabled']=False
             self.log('AYAR', 'Ayarlar okunamadı; güvenlik için bot kapalı.')
 
+        self.quake_objects=QuakeObjects(self,DATA/'quake_objects.json')
+
     def log(self, kind, msg):
         line = f"{datetime.now(TZ):%H:%M:%S} [{kind}] {msg}"
         self.logs.append(line)
@@ -325,6 +335,7 @@ class Bot:
         warnings=[]
         if merged['aprs_enabled'] is True and not merged.get('aprs_pass'):
             merged['aprs_enabled']=False
+            merged['quake_object_enabled']=False
             warnings.append('APRS passcode eksik; köprü kapalı. Bilgiyi girip yeniden etkinleştirin.')
         if merged['tg_enabled'] is True and not merged.get('tg_token'):
             merged['tg_enabled']=False
@@ -546,8 +557,8 @@ class Bot:
 
     async def quakes(self):
         async with self.quake_lock:
-            raw=await self.get_cached(('AFAD',self.cfg['quake_min'],self.cfg['alert_min']),'https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter',60,
-                params=dict(minlat=34,maxlat=43.5,minlon=24,maxlon=47,minmag= min(self.cfg['quake_min'],self.cfg['alert_min']),limit=100,orderby='timedesc',format='json'))
+            raw=await self.get_cached(('AFAD',self.cfg['quake_min'],self.cfg['alert_min'],self.cfg['quake_object_min'] if self.cfg['quake_object_enabled'] else None),'https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter',60,
+                params=dict(minlat=34,maxlat=43.5,minlon=24,maxlon=47,minmag= min(self.cfg['quake_min'],self.cfg['alert_min'],self.cfg['quake_object_min'] if self.cfg['quake_object_enabled'] else 10),limit=100,orderby='timedesc',format='json'))
             if not isinstance(raw,list): raise ValueError('AFAD liste değil')
             out=[]; seen=set()
             for v in raw:
@@ -564,7 +575,7 @@ class Bot:
                     except (ValueError,TypeError,OverflowError): depth=None
                     kind=str(v.get('type') or '').strip()
                     if not re.fullmatch(r'[A-Za-z0-9]{1,8}',kind): kind=''
-                    out.append((k,mag,dt,loc,depth,kind))
+                    out.append((k,mag,dt,loc,depth,kind,lat,lon))
                 except (ValueError,TypeError,KeyError,AttributeError): continue
             if raw and not out: raise ValueError('AFAD geçerli kayıt yok')
             return sorted(out,key=lambda x:x[2],reverse=True)
@@ -758,7 +769,7 @@ class Bot:
             return dict(sender=d.get('from_name') or d.get('from') or 'AFAD',channel=d['channel'],query=q[:120],phase=phase,age=int(time.monotonic()-received))
         items=[row(x,'Kuyrukta') for x in self.pending.values()]
         if self.current and self.current[0]==self.generation: items.insert(0,row(self.current,self.phase))
-        return dict(version=VERSION,connected=self.connected,settings={k:v for k,v in self.cfg.items() if k not in ('aprs_pass','tg_token')},telegram_stats=self.telegram.stats,telegram_status=self.telegram.status,telegram_poll=self.telegram.poll_status,telegram_token_set=bool(self.cfg['tg_token']),aprs_connected=self.bridge.ready(),aprs_stats=self.bridge.stats,stats=self.stats,
+        return dict(version=VERSION,connected=self.connected,quake_objects=self.quake_objects.state(),settings={k:v for k,v in self.cfg.items() if k not in ('aprs_pass','tg_token')},telegram_stats=self.telegram.stats,telegram_status=self.telegram.status,telegram_poll=self.telegram.poll_status,telegram_token_set=bool(self.cfg['tg_token']),aprs_connected=self.bridge.ready(),aprs_stats=self.bridge.stats,stats=self.stats,
                     queue=len(items),pending=items,weather_wait=(max(0,math.ceil(self.weather_next-time.monotonic())) if self.weather_next is not None else None),tx_wait=max(0,math.ceil(self.cfg['tx_gap']-(time.monotonic()-self.last_tx))),uptime=int(time.monotonic()-self.started),logs=list(self.logs))
 
 
@@ -805,10 +816,11 @@ async def main():
         app.router.add_get('/',index); app.router.add_get('/api/state',state); app.router.add_post('/api/settings',settings)
         runner=web.AppRunner(app); await runner.setup(); await web.TCPSite(runner,'0.0.0.0',8099).start()
         bot.log('SISTEM',f'TA1FM MeshBot {VERSION} başlatıldı.')
-        tasks=[asyncio.create_task(bot.listen()),asyncio.create_task(bot.worker()),asyncio.create_task(bot.alert_loop()),asyncio.create_task(bot.weather_loop()),asyncio.create_task(bot.schedule_loop()),asyncio.create_task(bot.bridge.loop()),asyncio.create_task(bot.telegram.tx_loop()),asyncio.create_task(bot.telegram.rx_loop())]
+        tasks=[asyncio.create_task(bot.listen()),asyncio.create_task(bot.worker()),asyncio.create_task(bot.alert_loop()),asyncio.create_task(bot.quake_objects.loop()),asyncio.create_task(bot.weather_loop()),asyncio.create_task(bot.schedule_loop()),asyncio.create_task(bot.bridge.loop()),asyncio.create_task(bot.telegram.tx_loop()),asyncio.create_task(bot.telegram.rx_loop())]
         try: await asyncio.gather(*tasks)
         finally:
             for task in tasks: task.cancel()
             await asyncio.gather(*tasks,return_exceptions=True); await runner.cleanup()
 
 if __name__=='__main__': asyncio.run(main())
+
