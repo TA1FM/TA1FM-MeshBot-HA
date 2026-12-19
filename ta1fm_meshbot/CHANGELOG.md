@@ -21,3 +21,10 @@
 
 ## 1.0.0-beta6
 - Çoklu otomatik yayın kanalları, zamanlanmış mesajlar, RSS haber sorgusu, merkezi sürüm bilgisi.
+
+
+## BETA10
+- AFAD deprem koordinatlarında APRS-IS Object yayınlama (deprem sembolü).
+- Bağımsız etkinleştirme, büyüklük, süre, tekrar, kontrol, bölge sınırları ve kapasite ayarları.
+- Kalıcı aktif obje ve tekrar önleme kaydı; Kill Object, mevcut APRS bağlantısıyla ortak TX aralığı.
+- Yeni özellik varsayılan kapalıdır.
