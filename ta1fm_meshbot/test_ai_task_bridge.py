@@ -93,6 +93,12 @@ class TestAI(unittest.IsolatedAsyncioTestCase):
         self.b.restore_cfg(old)
         self.assertEqual(self.b.cfg['ai_access'],'allow')
 
+    def test_limit_300(self):
+        self.b.set_cfg(dict(ai_daily_limit=300))
+        self.assertEqual(Bot(self.session,"TEST").cfg["ai_daily_limit"],300)
+        for n in (0,1001):
+            with self.assertRaises(ValueError): self.b.set_cfg(dict(ai_daily_limit=n))
+
     def test_quote_classifier(self):
         for query, key in [('Dolar kaç TL?', 'market_usd'), ('Euro ne kadar?', 'market_eur'),
                            ('Gram altın fiyatı', 'market_gold'), ('Ons altın kaç dolar?', 'market_ounce'),

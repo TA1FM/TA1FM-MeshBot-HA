@@ -76,7 +76,7 @@ def validate_ai(s, obj):
     if s['ai_access'] not in ('public','allow'):
         raise ValueError('Geçersiz AI erişim seçimi.')
     s['ai_banned']=nodes(obj.get('ai_banned',''))
-    for key, lo, hi in [('ai_daily_limit', 1, 100), ('ai_cooldown', 5, 3600)]:
+    for key, lo, hi in [('ai_daily_limit', 1, 1000), ('ai_cooldown', 5, 3600)]:
         val = int(obj.get(key, s[key]))
         if not lo <= val <= hi:
             raise ValueError(f'{key}: {lo}-{hi}')

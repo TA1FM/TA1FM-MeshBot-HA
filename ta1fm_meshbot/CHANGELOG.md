@@ -1,5 +1,8 @@
 # Sürüm geçmişi
 
+## 1.0.0-beta13.1 (test)
+- Günlük ortak AI sorgu limiti panelden 1–1000 arasında ayarlanabilir. Kayıtlı sayaç korunur.
+
 ## 1.0.0-beta13 (test)
 - AI için herkese açık mod, iki modda da öncelikli yasaklı ID listesi ve 5 sn alt sınır. Eski ayarlar izinli modda korunur.
 
