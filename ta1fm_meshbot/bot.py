@@ -31,8 +31,8 @@ EVENT = 'meshtastic_ui_message_received'
 MAX_BYTES = 200
 BRAND = 'MeshBot'
 
-DEFAULT = dict(enabled=True, prefix='/bot', channels='2',
-               scope='channel', reply='same', cooldown=30, tx_gap=10, cache_minutes=10,
+DEFAULT = dict(enabled=False, prefix='/testbot', channels='0,1,2',
+               scope='dm', reply='dm', cooldown=30, tx_gap=10, cache_minutes=10,
                default_city='59', allow_mqtt=False, weather=True, market=True, earthquake=True,
                market_usd=True, market_eur=True, market_gbp=True, market_gold=True, market_ounce=True, market_silver=True,
                quake_min=2.5, quake_count=3, quake_alert=False, alert_min=4.5, alert_channel='2', alert_entry='',
