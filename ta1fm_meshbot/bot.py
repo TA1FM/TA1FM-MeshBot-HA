@@ -70,6 +70,31 @@ def city_id(s):
     return next((k for k, v in CITIES.items() if normal(v['name']) == normal(s)), None)
 
 
+def weather_query(question):
+    """None: general question. Empty: weather request outside supported cities/dates."""
+    q = re.sub(r"['’]", "", normal(question))
+    q = ' '.join(re.findall(r'[a-z0-9]+',q))
+    if not re.search(r'\b(hava|havasi|havadurumu|sicaklik|sicakligi|yagmur|yagis|kar yagacak|kac derece)\b',q):
+        return None
+    if re.search(r'\b(neden|nedir ki|nasil olusur|nasil calisir|nasil yapilir|basinci nedir|hava kuvvetleri|hava alani|hava kirliligi|hava basinci|hava filtresi|hava durumu nedir tam olarak)\b',q):
+        return None
+    tomorrow='yarin' in q.split()
+    if re.search(r'\b(hafta|haftalik|gunluk|dun|obur|pazartesi|sali|carsamba|persembe|cuma|cumartesi|pazar)\b',q):
+        return ''
+    loc=[]
+    words=set('hava havasi havadurumu durumu durumunu durum tahmin tahmini tahminini sicaklik sicakligi yagmur yagis kar var belirtir bilgisi bilgisini bildirir bildir getir ogrenebilir miyim bugunun yarinin mi mu yagacak yagar yagiyor bugun bugunku yarin yarinki simdi su an anda anlik guncel nasil nasildir olacak olur kac derece derecedir nedir ne kadar icin bana soyler misin soyle verir ver goster lutfen ilinde ili de da te ta'.split())
+    for w in q.split():
+        if w in words: continue
+        k=city_id(w)
+        if not k:
+            k=next((code for code,c in CITIES.items() if w in [normal(c['name'])+suffix for suffix in ('da','de','ta','te','in','un','nin','nun')]),None)
+        if not k:
+            return '' if re.search(r'\b(hava durumu|havadurumu|hava nasil|kac derece|hava tahmini|yagmur var|hava yarin|hava bugun)\b',q) else None
+        loc.append(k)
+    if len(loc)>1: return ''
+    return ('yarin' if tomorrow else 'hava')+(' '+loc[0] if loc else '')
+
+
 def byte_len(s):
     return len(s.encode('utf-8'))
 
@@ -248,6 +273,7 @@ def validate(obj):
 
 
 class Bot:
+    weather_query = staticmethod(weather_query)
     def __init__(self, session, token):
         self.session, self.token = session, token
         self.headers = {'Authorization': f'Bearer {token}'}

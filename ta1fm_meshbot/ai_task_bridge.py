@@ -181,7 +181,12 @@ class AITaskBridge:
     async def generate(self, d, question, now, generation, entity):
         try:
             assets = quote_assets(question) if self.bot.cfg['ai_market_enabled'] else None
-            if assets is not None:
+            weather = self.bot.weather_query(question)
+            if weather is not None:
+                answer = (await self.bot.answer(weather) if weather else
+                          'Bugün veya yarın için il adı ya da plaka yazın. Örnek: '+self.bot.cfg['ai_prefix']+' hava 59')
+                self.bot.log('AI','Hava sorgusu yerel olarak işlendi.')
+            elif assets is not None:
                 answer = (await self.bot.market_answer(assets) if self.bot.cfg['market']
                           else 'Piyasa servisi kapalı.')
                 self.bot.log('AI','Piyasa verisi sorgulandı; AI sağlayıcısına gönderilmedi.')

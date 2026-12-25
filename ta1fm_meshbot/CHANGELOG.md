@@ -1,5 +1,8 @@
 # Sürüm geçmişi
 
+## 1.0.0-beta15
+- AI hava soruları mevcut hava servisini kullanır. İl belirtilmezse paneldeki varsayılan il kullanılır. Ortak kota geçerlidir.
+
 ## 1.0.0-beta14 (test)
 - Günlük ortak AI sorgu limiti panelden 1–1000 arasında ayarlanabilir. Kayıtlı sayaç korunur.
 

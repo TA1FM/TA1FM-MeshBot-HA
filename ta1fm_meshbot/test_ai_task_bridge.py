@@ -99,6 +99,18 @@ class TestAI(unittest.IsolatedAsyncioTestCase):
         for n in (0,1001):
             with self.assertRaises(ValueError): self.b.set_cfg(dict(ai_daily_limit=n))
 
+    def test_weather_parse(self):
+        for q,w in [('hava durumu','hava'),('Tekirdağ’da hava nasıl?', 'hava 59'),('yarın İstanbul hava durumu','yarin 34'),('hava 06','hava 06'),('İzmir kaç derece?', 'hava 35'),('Londra hava durumu',''),('haftalık hava durumu',''),('Hava basıncı nedir?',None),('APRS nedir?',None)]:
+            self.assertEqual(self.b.weather_query(q),w,q)
+
+    async def test_weather_without_ai(self):
+        self.b.forecast=AsyncMock(return_value={'current':{'time':'2026-12-25T10:00','temperature_2m':10},'daily':{}})
+        self.b.accept({**self.packet,'message':'/ai Tekirdağ hava durumu'})
+        await self.b.ai.task
+        self.assertFalse(self.session.posts)
+        self.b.forecast.assert_awaited_once_with('59')
+        self.assertIn('Tekirdağ',self.b.queue.get_nowait()[1]['message'])
+
     def test_quote_classifier(self):
         for query, key in [('Dolar kaç TL?', 'market_usd'), ('Euro ne kadar?', 'market_eur'),
                            ('Gram altın fiyatı', 'market_gold'), ('Ons altın kaç dolar?', 'market_ounce'),
