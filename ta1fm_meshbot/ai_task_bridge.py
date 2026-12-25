@@ -185,6 +185,9 @@ class AITaskBridge:
             if self.bot.recent_quakes(question):
                 answer = await self.bot.ai_quake_answer()
                 self.bot.log('AI','AFAD son deprem sorgusu işlendi.')
+            elif self.bot.news_query(question):
+                answer = await self.bot.answer('haber')
+                self.bot.log('AI','Haber sorgusu işlendi.')
             elif weather is not None:
                 answer = (await self.bot.answer(weather) if weather else
                           'Bugün veya yarın için il adı ya da plaka yazın. Örnek: '+self.bot.cfg['ai_prefix']+' hava 59')

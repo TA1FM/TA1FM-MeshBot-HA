@@ -124,6 +124,29 @@ class TestAI(unittest.IsolatedAsyncioTestCase):
         for q in ('Deprem nedir?', 'Yarın deprem olacak mı?', 'Deprem çantası nasıl hazırlanır?', 'Hava nasıl?'):
             self.assertFalse(self.b.recent_quakes(q))
 
+    def test_headline_intents(self):
+        for q in ['günün önemli haber başlıkları nelerdir','son dakika haberleri','gündemde ne var?', 'bugünkü haberleri özetle','haber','son haberler','güncel haberler neler?']:
+            self.assertTrue(self.b.news_query(q),q)
+        for q in ['haber nasıl yazılır','haberleşme nedir','deprem haberleri','dün ne oldu','APRS nedir?']:
+            self.assertFalse(self.b.news_query(q))
+
+    async def test_cached_news(self):
+        self.b.cfg['news']=True
+        self.b.service_cache['news:'+self.b.cfg['news_source']]=(time.monotonic(),['Deneme bir','Deneme iki'])
+        self.b.accept({**self.packet,'message':'/ai günün önemli haber başlıkları nelerdir'})
+        await self.b.ai.task
+        self.assertFalse(self.session.posts)
+        answer=self.b.queue.get_nowait()[1]['message']
+        self.assertIn('Deneme bir',answer)
+        self.assertIn('TRT Haber',answer)
+        self.assertLessEqual(byte_len(answer),200)
+
+    async def test_news_unavailable(self):
+        self.b.cfg['news']=False
+        self.assertIn('kapalı',await self.b.answer('haber'))
+        self.b.cfg['news']=True
+        self.assertIn('alınamadı',await self.b.answer('haber'))
+
     def test_weather_parse(self):
         for q,w in [('hava durumu','hava'),('Tekirdağ’da hava nasıl?', 'hava 59'),('yarın İstanbul hava durumu','yarin 34'),('hava 06','hava 06'),('İzmir kaç derece?', 'hava 35'),('Londra hava durumu',''),('haftalık hava durumu',''),('Hava basıncı nedir?',None),('APRS nedir?',None)]:
             self.assertEqual(self.b.weather_query(q),w,q)

@@ -70,6 +70,14 @@ def city_id(s):
     return next((k for k, v in CITIES.items() if normal(v['name']) == normal(s)), None)
 
 
+def news_query(question):
+    q=' '.join(re.findall(r'[a-z0-9]+',normal(question)))
+    return bool(re.fullmatch(
+        r'(?:(?:bana|lutfen|turkiye|turkiyede|turkiyenin|bugun|bugunku|gunun|simdi|su an|en|yeni|son dakika|son|guncel|onemli|one cikan|baslica|sicak|gundemdeki|gundemden|gundem) )*'
+        r'(?:haber(?:ler(?:i|ini|den)?|leriyle)?(?: basliklar(?:i|ini))?|gundem(?:i|de)?|mansetler(?:i)?|son dakika|basliklari)'
+        r'(?: (?:ne|var|oldu|nedir|neler|nelerdir|nelerden|olsun|mi|mu|ver|sirala|listele|oku|getir|goster|ozetle|aktar|soyle|yaz|paylas|bilgi|misin|musun|verir|soyler|verebilir|ozetler|lutfen))*',q))
+
+
 def recent_quakes(question):
     q=' '.join(re.findall(r'[a-z0-9]+', normal(question)))
     if not re.search(r'\b(?:deprem|depremler|depremleri|depremleriyle|depremi|sarsinti|sarsintilar)\b',q):
@@ -283,6 +291,7 @@ def validate(obj):
 
 
 class Bot:
+    news_query = staticmethod(news_query)
     recent_quakes = staticmethod(recent_quakes)
     weather_query = staticmethod(weather_query)
     def __init__(self, session, token):

@@ -1,5 +1,8 @@
 # Sürüm geçmişi
 
+## 1.0.0-beta17
+- /ai günün önemli haber başlıkları nelerdir: panelde seçili RSS akışından en yeni başlıklar. 200 bayt, en fazla iki başlık.
+
 ## 1.0.0-beta16
 - /ai son depremler: AFAD listesinden son 24 saat, Türkiye ve çevresi. Panel eşiği ve kayıt sayısı geçerlidir.
 
