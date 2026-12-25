@@ -112,10 +112,56 @@ class TestAI(unittest.IsolatedAsyncioTestCase):
         self.assertIn('kapalı',self.b.queue.get_nowait()[1]['message'])
 
     async def test_custom_prefix_collision(self):
-        self.b.cfg['prefix']='/ai'
+        self.b.cfg=validate({**self.b.cfg,'prefix':'/ai','ai_prefix':'/sor'})
         self.b.accept({**self.packet,'message':'/ai ping'})
         self.assertIsNone(self.b.ai.task)
         self.assertEqual(self.b.queue.qsize(),1)
+
+    def test_old_settings_migrate_private(self):
+        old={k:v for k,v in self.b.cfg.items() if k not in ('ai_prefix','ai_channels','ai_scope','ai_reply','ai_legacy','ai_market_enabled')}
+        old['channels']='2'
+        old['scope']='both'
+        new=validate(old)
+        self.assertEqual(new['ai_channels'],'2')
+        self.assertEqual(new['ai_scope'],'dm')
+        self.assertEqual(new['ai_reply'],'dm')
+        for changes in ({'ai_prefix':'/bot'},{'ai_prefix':'/aprs'},{'ai_channels':'8'},{'ai_scope':'bad'},{'ai_reply':'bad'}):
+            with self.assertRaises(ValueError): validate({**new,**changes})
+
+    async def test_channel_independent_custom_prefix_and_same_reply(self):
+        self.b.cfg=validate({**self.b.cfg,'channels':'2','scope':'dm','ai_channels':'1',
+                             'ai_scope':'channel','ai_reply':'same','ai_prefix':'/sor','ai_legacy':False})
+        for change in ({'message':'/ai test'}, {'message':'/bot ai test'}, {'channel':2}, {'type':'dm'}, {'via_mqtt':True}, {'from':'!aabbccdd'}):
+            self.b.accept({**self.packet,'message':'/sor APRS nedir?','type':'channel','channel':1,'message_id':None,**change})
+            self.assertIsNone(self.b.ai.task)
+        self.b.clear_queue() # legacy command may have been handled by ordinary bot
+        self.b.accept({**self.packet,'message':'/sor APRS nedir?','type':'channel','channel':1})
+        await self.b.ai.task
+        task=asyncio.create_task(self.b.worker())
+        await asyncio.wait_for(self.b.queue.join(),2)
+        task.cancel()
+        await asyncio.gather(task,return_exceptions=True)
+        url,kw=self.session.posts[-1]
+        self.assertIn('send_message',url)
+        self.assertNotIn('to',kw['json'])
+        self.assertEqual(kw['json']['channel'],1)
+
+    async def test_channel_query_can_reply_privately(self):
+        self.b.cfg['ai_scope']='both'
+        self.b.cfg['ai_reply']='dm'
+        self.b.accept({**self.packet,'message':'/ai APRS nedir?','type':'channel'})
+        await self.b.ai.task
+        task=asyncio.create_task(self.b.worker())
+        await asyncio.wait_for(self.b.queue.join(),2)
+        task.cancel()
+        await asyncio.gather(task,return_exceptions=True)
+        self.assertEqual(self.session.posts[-1][1]['json']['to'],'!1234abcd')
+
+    async def test_market_routing_can_be_disabled(self):
+        self.b.cfg['ai_market_enabled']=False
+        self.b.accept({**self.packet,'message':'/ai dolar kaç TL?'})
+        await self.b.ai.task
+        self.assertEqual(len(self.session.posts),1)
 
     async def test_setting_change_discards_pending(self):
         self.b.accept(self.packet)

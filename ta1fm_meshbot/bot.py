@@ -14,7 +14,7 @@ import uuid
 from email.utils import parsedate_to_datetime
 from html import unescape
 from version import VERSION
-from ai_task_bridge import AITaskBridge, validate_ai
+from ai_task_bridge import AITaskBridge, validate_ai, ai_question
 from aprs_bridge import Bridge, CALL, calls
 from quake_objects import QuakeObjects
 from telegram_bridge import TelegramBridge, TOKEN, CHAT, tg_users
@@ -47,7 +47,8 @@ DEFAULT = dict(enabled=False, prefix='/testbot', channels='0,1,2',
                aprs_access="allow", aprs_allow="", aprs_block="", aprs_cooldown=60,
                tg_enabled=False,tg_out=True,tg_in=False,tg_token="",tg_chat="",tg_channels="2",tg_tx_channel="2",
                tg_entry="",tg_signal=True,tg_botmsg=True,tg_mqtt=True,tg_mode="all",tg_users="",tg_cooldown=30,
-               ai_enabled=False, ai_entity="ai_task.google_ai_task", ai_nodes="", ai_daily_limit=20, ai_cooldown=60)
+               ai_enabled=False, ai_entity="ai_task.google_ai_task", ai_nodes="", ai_daily_limit=20, ai_cooldown=60,
+               ai_prefix='/ai', ai_channels='0,1,2', ai_scope='dm', ai_reply='dm', ai_legacy=True, ai_market_enabled=True)
 NEWS_FEEDS = {
     'trt_gundem': ('TRT Haber', 'https://www.trthaber.com/gundem_articles.rss'),
     'trt_son': ('TRT Haber', 'https://www.trthaber.com/sondakika_articles.rss'),
@@ -337,6 +338,11 @@ class Bot:
             raise ValueError('Geçersiz MeshBot ayar yedeği.')
         merged={**self.cfg, **{k:v for k,v in obj.items() if k in DEFAULT}}
         warnings=[]
+        if 'ai_scope' not in obj:
+            merged.update(ai_scope='dm',ai_reply='dm',ai_channels=obj['channels'],
+                          ai_prefix='/ask' if obj['prefix']=='/ai' else '/ai',ai_legacy=True,ai_market_enabled=True)
+        if 'ai_enabled' not in obj:
+            merged.update(ai_enabled=False,ai_nodes='')
         if merged['aprs_enabled'] is True and not merged.get('aprs_pass'):
             merged['aprs_enabled']=False
             merged['quake_object_enabled']=False
@@ -384,16 +390,16 @@ class Bot:
         parts = msg.strip().split(maxsplit=1)
         if not parts: return
         is_aprs=parts[0].lower()=='/aprs'
-        is_ai_alias=cfg['ai_enabled'] and cfg['prefix']!='/ai' and parts[0].lower()=='/ai'
+        question=ai_question(msg,cfg)
         if is_aprs and not (cfg['aprs_enabled'] and cfg['aprs_out']): return
-        if not is_aprs and not is_ai_alias and parts[0].lower()!=cfg['prefix']: return
+        if not is_aprs and question is None and parts[0].lower()!=cfg['prefix']: return
         sender, entry = d.get('from'), d.get('config_entry_id')
         channel, kind = d.get('channel'), d.get('type')
         if not isinstance(sender,str) or not re.fullmatch(r'![0-9a-fA-F]{8}',sender): return
         if not isinstance(entry,str) or not entry or type(channel) is not int or not 0<=channel<=7: return
-        if kind not in ('channel','dm') or cfg['scope'] not in ('both',kind):
+        if kind not in ('channel','dm') or (question is None and cfg['scope'] not in ('both',kind)):
             self.drop(f'{sender}: mesaj türü kapalı'); return
-        if str(channel) not in cfg['channels'].split(',') or (d.get('via_mqtt') and not cfg['allow_mqtt']):
+        if question is None and (str(channel) not in cfg['channels'].split(',') or (d.get('via_mqtt') and not cfg['allow_mqtt'])):
             self.drop(f'{sender}: CH{channel} veya MQTT izinli değil'); return
         if is_aprs and str(channel) not in cfg['aprs_channels'].split(','): return
         now = time.monotonic()
@@ -404,9 +410,7 @@ class Bot:
             self.seen[key] = now
             while len(self.seen)>1024: self.seen.popitem(last=False)
         self.stats['rx'] += 1
-        sub=parts[1].split(maxsplit=1) if len(parts)>1 else []
-        if is_ai_alias or (not is_aprs and sub and normal(sub[0])=='ai'):
-            question = parts[1].strip() if is_ai_alias and len(parts)>1 else (sub[1].strip() if not is_ai_alias and len(sub)>1 else '')
+        if question is not None:
             self.ai.submit(d, question, now)
             return
         left=cfg['cooldown']-(now-self.last_user.get(sender,-1e9))
@@ -446,7 +450,7 @@ class Bot:
         if cmd=='haber': return await self.news_answer() if self.cfg['news'] else 'Haber servisi kapalı.'
         if cmd=='yardim':
             if self.cfg['ai_enabled']:
-                return f'MeshBot | Komutlar ({p})\nping, hava il plakası, yarin il plakası, piyasa, deprem, sistem, yardim'+(', haber' if self.cfg['news'] else '')+('; /ai soru (özel)' if p!='/ai' else '; ai soru (özel)')
+                return f'MeshBot | Komutlar ({p})\nping, hava il plakası, yarin il plakası, piyasa, deprem, sistem, yardim'+(', haber' if self.cfg['news'] else '')+('; '+self.cfg['ai_prefix']+' soru')
             # Keep every command intact even with a long custom prefix.
             return HELP.format(p=p)+('\n'+p+' haber' if self.cfg['news'] else '') if byte_len(HELP.format(p=p)+('\n'+p+' haber' if self.cfg['news'] else ''))<=MAX_BYTES else f'MeshBot | Komutlar ({p})\nping, hava il plakası, yarin il plakası, piyasa, deprem, sistem, yardim'+(', haber' if self.cfg['news'] else '')
         if cmd=='sistem': return f"MeshBot | V{VERSION}\nHA: {'bağlı' if self.connected else 'kapalı'}\nSüre: {int((time.monotonic()-self.started)/60)} dk\nRX: {self.stats['rx']}\nTX: {self.stats['tx']}"
@@ -732,7 +736,7 @@ class Bot:
                 result=limited(result) if d['type']=='alert' else branded(result)
                 self.phase='TX bekliyor'
                 await asyncio.sleep(max(0,self.cfg['tx_gap']-(time.monotonic()-self.last_tx)))
-                if gen!=self.generation or not self.cfg['enabled'] or not self.connected or time.monotonic()-received>120 or str(d['channel']) not in self.cfg['channels'].split(','):
+                if gen!=self.generation or not self.cfg['enabled'] or not self.connected or time.monotonic()-received>120 or (d['type']!='ai_reply' and str(d['channel']) not in self.cfg['channels'].split(',')):
                     self.drop('TX iptal: ayar, kanal, bağlantı veya süre'); continue
                 if d['type']=='bridge_in' and (not self.cfg['aprs_enabled'] or not self.cfg['aprs_in'] or d['aprs_sig']!=self.bridge.signature() or str(d['channel']) not in self.cfg['aprs_channels'].split(',')):
                     self.drop('APRS köprü TX iptal'); continue
@@ -740,17 +744,17 @@ class Bot:
                     self.drop('APRS ACK iptal'); continue
                 if d['type']=='tg_in' and (not self.telegram.active('tg_in') or d['tg_sig']!=self.telegram.signature()):
                     self.drop('Telegram köprü TX iptal'); continue
-                if d['type']=='ai_reply' and not self.ai.eligible({**d,'type':'dm'}):
+                if d['type']=='ai_reply' and not self.ai.eligible({**d,'type':d.get('ai_kind')}):
                     self.drop('AI: TX izni kaldırıldı.'); continue
                 self.phase='Gönderiliyor'
                 payload=dict(channel=d['channel'],message=result)
                 if d['config_entry_id']: payload['config_entry_id']=d['config_entry_id']
-                if d['type']=='ai_reply' or (d['type']=='bridge_ack' and d.get('ack_scope')=='dm') or (d['type'] not in ('alert','weather_auto','scheduled','bridge_in','bridge_ack','tg_in') and (self.cfg['reply']=='dm' or d['type']=='dm')): payload['to']=d['from']
+                if (d['type']=='ai_reply' and (d['ai_kind']=='dm' or self.cfg['ai_reply']=='dm')) or (d['type']=='bridge_ack' and d.get('ack_scope')=='dm') or (d['type'] not in ('alert','weather_auto','scheduled','bridge_in','bridge_ack','tg_in','ai_reply') and (self.cfg['reply']=='dm' or d['type']=='dm')): payload['to']=d['from']
                 self.last_tx=time.monotonic()
                 async with self.session.post('http://supervisor/core/api/services/meshtastic_ui/send_message',headers=self.headers,json=payload,timeout=aiohttp.ClientTimeout(total=20)) as r:
                     if r.status>=400: raise RuntimeError(f'HA eylemi HTTP {r.status}: {(await r.text())[:300]}')
                 self.stats['tx']+=1
-                if d['type']=='ai_reply': self.log('AI','Özel metin yanıtı TX isteği OK.')
+                if d['type']=='ai_reply': self.log('AI','Metin yanıtı TX isteği OK (özel).' if payload.get('to') else 'Metin yanıtı TX isteği OK (kanal).')
                 else: self.log('TX',f"{payload.get('to','KANAL')} CH{d['channel']} (HA; MQTT teslimi doğrulanmaz): {result}")
                 if d['type']=='tg_in': self.telegram.stats['mesh']+=1
                 self.telegram.bot_message(d,payload)
@@ -779,7 +783,8 @@ class Bot:
                             m=json.loads(frame.data)
                             if m.get('type')=='event' and m.get('id')==1:
                                 d=m.get('event',{}).get('data',{})
-                                self.telegram.from_mesh(d)
+                                if not isinstance(d,dict) or not isinstance(d.get('message'),str) or ai_question(d['message'],self.cfg) is None:
+                                    self.telegram.from_mesh(d)
                                 self.accept(d)
                     raise RuntimeError('HA WebSocket kapandı')
             except Exception as ex:

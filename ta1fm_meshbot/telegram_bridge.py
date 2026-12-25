@@ -79,7 +79,7 @@ class TelegramBridge:
         self.put(info)
     def bot_message(self,d,payload):
         c=self.bot.cfg
-        if not self.active('tg_out') or not c['tg_botmsg'] or payload.get('to') or d['type']=='tg_in': return
+        if not self.active('tg_out') or not c['tg_botmsg'] or payload.get('to') or d['type'] in ('tg_in','ai_reply'): return
         if str(payload['channel']) not in c['tg_channels'].split(',') or str(payload['channel']) not in c['channels'].split(','): return
         if c['tg_entry'] and payload.get('config_entry_id')!=c['tg_entry']: return
         self.put(payload['message'] if d['type']=='alert' else f"📡 CH{payload['channel']} | MeshBot (HA TX)\n\n{payload['message']}")
@@ -162,3 +162,4 @@ class TelegramBridge:
                 self.poll_status='Bağlantı hatası'; self.error('RX',e)
                 await asyncio.sleep(e.retry if isinstance(e,APIError) and e.code==429 else delay)
                 delay=min(60,delay*2)
+

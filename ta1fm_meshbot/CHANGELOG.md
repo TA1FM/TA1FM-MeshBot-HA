@@ -1,5 +1,10 @@
 # Sürüm geçmişi
 
+## 1.0.0-beta12 (test)
+- Bağımsız AI komut ön eki, kanal listesi, RX mesaj türü, cevap hedefi ve eski komut uyumluluğu.
+- Piyasa sorgusu yönlendirmesi panelden seçilebilir.
+- Varsayılan özel cevap, izinli düğümler, RF zorunluluğu; MQTT ve ev kontrolü kapalı.
+
 ## 1.0.0-beta11.1 (test)
 - /ai Soru kısa komutu; mevcut ön ek + ai Soru korunur.
 - Doğrudan kur ve metal fiyatı soruları, mevcut piyasa servisine yönlendirilir; kaynak ve tarih korunur.

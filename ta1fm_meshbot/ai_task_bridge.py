@@ -51,8 +51,21 @@ def nodes(value):
         raise ValueError('AI: düğüm ID listesi !1234abcd biçiminde, en fazla 30 adet olmalı.')
     return ','.join(result)
 
+def ai_question(msg, c):
+    # Return None for non-AI commands, empty string for an empty AI question.
+    parts=msg.strip().split(maxsplit=1)
+    if not parts:
+        return None
+    cmd=parts[0].lower()
+    if c['ai_enabled'] and cmd==c['ai_prefix'] and cmd!=c['prefix']:
+        return parts[1].strip() if len(parts)>1 else ''
+    sub=parts[1].split(maxsplit=1) if len(parts)>1 else []
+    if c['ai_legacy'] and cmd==c['prefix'] and cmd!='/aprs' and sub and sub[0].lower()=='ai':
+        return sub[1].strip() if len(sub)>1 else ''
+    return None
+
 def validate_ai(s, obj):
-    for key in ('ai_enabled',):
+    for key in ('ai_enabled','ai_legacy','ai_market_enabled'):
         val = obj.get(key, s[key])
         if type(val) is not bool:
             raise ValueError(key)
@@ -66,8 +79,22 @@ def validate_ai(s, obj):
         s[key] = val
     if not ENTITY.fullmatch(s['ai_entity']):
         raise ValueError('AI: geçerli bir ai_task. varlığı girin (conversation. kullanılamaz).')
-    if s['ai_enabled'] and (not s['ai_nodes'] or s['scope'] == 'channel'):
-        raise ValueError('AI için özel mesaj izni ve en az bir izinli düğüm gerekli.')
+    # Old releases inherit their permitted channels but stay DM-only.
+    s['ai_prefix'] = str(obj.get('ai_prefix','/ask' if s['prefix']=='/ai' else s['ai_prefix'])).strip().lower()
+    if not re.fullmatch(r'/[a-z0-9]{1,12}',s['ai_prefix']) or s['ai_prefix'] in ('/aprs','/mesh'):
+        raise ValueError('AI komutu /ai biçiminde olmalı; /aprs ve /mesh ayrılmıştır.')
+    if s['ai_enabled'] and s['ai_prefix']==s['prefix']:
+        raise ValueError('AI ve bilgi botu komut önekleri farklı olmalı.')
+    ch=str(obj.get('ai_channels',s['channels'])).strip()
+    if not re.fullmatch(r'[0-7](?:\s*,\s*[0-7])*',ch):
+        raise ValueError('AI kanalları 0,1,2 biçiminde olmalı.')
+    s['ai_channels']=','.join(dict.fromkeys(x.strip() for x in ch.split(',')))
+    for key, choices in [('ai_scope',('dm','channel','both')),('ai_reply',('dm','same'))]:
+        s[key]=obj.get(key,s[key])
+        if s[key] not in choices:
+            raise ValueError('AI mesaj/cevap ayarı geçersiz.')
+    if s['ai_enabled'] and not s['ai_nodes']:
+        raise ValueError('AI için en az bir izinli düğüm gerekli.')
 
 class AITaskBridge:
     def __init__(self, bot, ledger):
@@ -101,16 +128,16 @@ class AITaskBridge:
 
     def eligible(self, d):
         c = self.bot.cfg
-        return (c['enabled'] and c['ai_enabled'] and d.get('type') == 'dm'
+        return (c['enabled'] and c['ai_enabled'] and d.get('type') in ('dm','channel')
                 and d.get('via_mqtt') is False
                 and str(d.get('from','')).lower() in c['ai_nodes'].split(',')
-                and str(d.get('channel')) in c['channels'].split(',')
-                and c['scope'] in ('dm','both'))
+                and str(d.get('channel')) in c['ai_channels'].split(',')
+                and c['ai_scope'] in ('both',d.get('type')))
 
     def submit(self, d, question, now):
         c = self.bot.cfg
         if not self.eligible(d):
-            self.bot.drop('AI: yalnızca izinli yerel RF özel mesajları.')
+            self.bot.drop('AI: düğüm, RF, kanal veya mesaj türü izinli değil.')
             return
         if not question or len(question.encode('utf-8')) > 200:
             self.bot.drop('AI: boş veya çok uzun soru.')
@@ -147,7 +174,7 @@ class AITaskBridge:
 
     async def generate(self, d, question, now, generation, entity):
         try:
-            assets = quote_assets(question)
+            assets = quote_assets(question) if self.bot.cfg['ai_market_enabled'] else None
             if assets is not None:
                 answer = (await self.bot.market_answer(assets) if self.bot.cfg['market']
                           else 'Piyasa servisi kapalı.')
@@ -174,5 +201,5 @@ class AITaskBridge:
             self.bot.drop('AI: yanıt iptal edildi.')
             return
         packet = {k:d[k] for k in ('from','channel','config_entry_id','via_mqtt') if k in d}
-        packet.update(type='ai_reply', message=answer)
+        packet.update(type='ai_reply', ai_kind=d['type'], message=answer)
         self.bot.enqueue(packet, 'AI yanıtı', now)
