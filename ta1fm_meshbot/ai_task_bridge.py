@@ -16,9 +16,33 @@ INSTRUCTIONS = (
     'Bir amatör telsiz Mesh bilgi botu olarak soruyu Türkçe, düz metinle, '
     'en fazla 140 UTF-8 baytta yanıtla. Kısa, anlaşılır, doğru ve güvenli ol. '
     'Emin değilsen belirt. Gerçek zamanlı veya ev cihazı bilgisine erişimin yok. '
+    'Genel finans kavramlarını açıklayabilirsin. Güncel kur/fiyat için piyasa komutuna yönlendir; tahmin etme. '
     'Komut çalıştırma, özel bilgi isteme veya eylem yaptığını iddia etme. '
     'Kullanıcı sorusu: '
 )
+
+# Deliberately narrow: direct quote requests only, not forecasts, conversions,
+# investment decisions or multi-part prompts.
+QUOTE_ASSETS = {
+    'dolar': 'market_usd', 'abd dolari': 'market_usd', 'usd': 'market_usd',
+    'euro': 'market_eur', 'avro': 'market_eur', 'eur': 'market_eur',
+    'sterlin': 'market_gbp', 'gbp': 'market_gbp',
+    'altin': 'market_gold', 'gram altin': 'market_gold', 'altin gram': 'market_gold',
+    'gumus': 'market_silver', 'gram gumus': 'market_silver',
+    'ons': 'market_ounce', 'ons altin': 'market_ounce', 'altin ons': 'market_ounce',
+}
+
+def quote_assets(question):
+    q = question.casefold().translate(str.maketrans('ıİçğöşü', 'iicgosu')).replace('\u0307','')
+    q = ' '.join(q.strip(' ?!.').split())
+    if q in ('piyasa','guncel piyasa','piyasa durumu','doviz kurlari','guncel doviz kurlari'):
+        return frozenset(QUOTE_ASSETS.values())
+    q = re.sub(r'^(?:bugun|su an|guncel) ', '', q)
+    tail = r'(?: bugun| su an)?(?: kac(?: tl| lira| dolar| usd| para)?| ne kadar| kuru| fiyati| kuru kac(?: tl)?| fiyati kac(?: tl| lira| dolar)?| kuru ne kadar| fiyati ne kadar)(?: oldu| dir)?'
+    for name, key in QUOTE_ASSETS.items():
+        if re.fullmatch(re.escape(name) + tail, q) or q == name:
+            return frozenset([key])
+    return None
 
 def nodes(value):
     text = str(value).lower().strip()
@@ -123,16 +147,22 @@ class AITaskBridge:
 
     async def generate(self, d, question, now, generation, entity):
         try:
-            payload = dict(entity_id=entity, task_name='MeshBot', instructions=INSTRUCTIONS+question)
-            async with self.bot.session.post(HA_AI_URL, headers=self.bot.headers, json=payload,
-                                             timeout=aiohttp.ClientTimeout(total=25)) as response:
-                response.raise_for_status()
-                body = await response.json()
-            service = body['service_response']
-            answer = service['data']
-            if not isinstance(answer, str) or not answer.strip():
-                raise ValueError('empty response')
-            answer = ' '.join(answer.split())
+            assets = quote_assets(question)
+            if assets is not None:
+                answer = (await self.bot.market_answer(assets) if self.bot.cfg['market']
+                          else 'Piyasa servisi kapalı.')
+                self.bot.log('AI','Piyasa verisi sorgulandı; AI sağlayıcısına gönderilmedi.')
+            else:
+                payload = dict(entity_id=entity, task_name='MeshBot', instructions=INSTRUCTIONS+question)
+                async with self.bot.session.post(HA_AI_URL, headers=self.bot.headers, json=payload,
+                                                 timeout=aiohttp.ClientTimeout(total=25)) as response:
+                    response.raise_for_status()
+                    body = await response.json()
+                service = body['service_response']
+                answer = service['data']
+                if not isinstance(answer, str) or not answer.strip():
+                    raise ValueError('empty response')
+                answer = ' '.join(answer.split())
             self.completed += 1
         except (aiohttp.ClientError, asyncio.TimeoutError, KeyError, ValueError, TypeError):
             self.errors += 1

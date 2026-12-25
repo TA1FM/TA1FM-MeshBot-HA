@@ -1,5 +1,10 @@
 # Sürüm geçmişi
 
+## 1.0.0-beta11.1 (test)
+- /ai Soru kısa komutu; mevcut ön ek + ai Soru korunur.
+- Doğrudan kur ve metal fiyatı soruları, mevcut piyasa servisine yönlendirilir; kaynak ve tarih korunur.
+- AI özel mesaj, RF, izinli düğüm, sorgu aralığı ve günlük kota kuralları aynı.
+
 ## 1.0.0-beta11 (geliştirme)
 - HA AI Task üzerinden Türkçe kısa bilgi sorgusu: /bot ai Soru.
 - AI varsayılan kapalı; yalnızca izinli düğümlerden RF özel mesajı, ayrı sorgu aralığı ve kalıcı günlük kota.

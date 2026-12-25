@@ -2,10 +2,12 @@ import asyncio
 import tempfile
 import time
 import unittest
+from datetime import datetime
+from xml.etree import ElementTree
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import patch, AsyncMock
 
-from ai_task_bridge import AITaskBridge, HA_AI_URL
+from ai_task_bridge import AITaskBridge, HA_AI_URL, quote_assets, TZ
 from bot import Bot, DEFAULT, branded, byte_len, validate
 
 class MockResponse:
@@ -27,7 +29,7 @@ class TestAI(unittest.IsolatedAsyncioTestCase):
         self.patch=patch('bot.DATA',Path(self.tmp.name)); self.patch.start()
         self.session=MockSession()
         self.b=Bot(self.session,'TEST')
-        self.b.cfg=validate(dict(DEFAULT,scope='both',channels='0,2',ai_enabled=True,ai_nodes='!1234abcd',ai_daily_limit=1))
+        self.b.cfg=validate(dict(DEFAULT,enabled=True,prefix='/bot',scope='both',channels='0,2',ai_enabled=True,ai_nodes='!1234abcd',ai_daily_limit=1))
         self.b.connected=True
         self.packet=dict(message='/bot ai APRS nedir?',from_name='TEST',channel=2,type='dm',via_mqtt=False,config_entry_id='radyo',message_id=1)
         self.packet['from']='!1234abcd'
@@ -63,6 +65,57 @@ class TestAI(unittest.IsolatedAsyncioTestCase):
         self.b.accept({**self.packet,'message_id':2})
         self.assertFalse(self.b.ai.task)
         self.assertEqual(self.b.ai.state()['used'],1)
+
+    def test_quote_classifier(self):
+        for query, key in [('Dolar kaç TL?', 'market_usd'), ('Euro ne kadar?', 'market_eur'),
+                           ('Gram altın fiyatı', 'market_gold'), ('Ons altın kaç dolar?', 'market_ounce'),
+                           ('Sterlin kuru', 'market_gbp'), ('Gümüş kaç?', 'market_silver')]:
+            self.assertEqual(quote_assets(query), {key})
+        for query in ('Dolar nedir?', 'Dolar almalı mıyım?', '100 dolar kaç TL?', 'Euro yarın kaç olur?', 'Dolar kaç TL ve altın alayım mı?'):
+            self.assertIsNone(quote_assets(query), query)
+
+    async def test_alias_and_market_skip_ai(self):
+        self.b.market_answer=AsyncMock(return_value='MeshBot | Piyasa (TL)\nDolar: 10,00\nTCMB 01.01')
+        for changes in ({'type':'channel'}, {'via_mqtt':True}, {'from':'!aabbccdd'}):
+            self.b.accept({**self.packet,**changes,'message':'/ai Dolar kaç TL?', 'message_id':None})
+            self.assertFalse(self.b.ai.task)
+        self.b.accept({**self.packet,'message':'/AI Dolar kaç TL?'})
+        await self.b.ai.task
+        self.b.market_answer.assert_awaited_once_with({'market_usd'})
+        self.assertEqual(self.session.posts, [])
+        self.assertIn('TCMB', self.b.queue.get_nowait()[1]['message'])
+        self.assertEqual(self.b.ai.state()['used'],1)
+
+    async def test_market_selected_asset_and_source(self):
+        date=datetime.now(TZ).strftime('%d.%m.%Y')
+        xml=ElementTree.fromstring(f'<Tarih_Date Tarih="{date}"><Currency CurrencyCode="USD"><ForexSelling>40.15</ForexSelling><Unit>1</Unit></Currency></Tarih_Date>')
+        self.b.get_cached=AsyncMock(return_value=xml)
+        answer=await self.b.market_answer({'market_usd'})
+        self.assertIn('Dolar: 40,15',answer)
+        self.assertIn('TCMB',answer)
+        self.assertNotIn('Euro:',answer)
+        self.b.get_cached.assert_awaited_once()
+        self.b.cfg['market_usd']=False
+        self.assertIn('kapalı',await self.b.market_answer({'market_usd'}))
+        self.b.get_cached.assert_awaited_once()
+
+    async def test_alias_general(self):
+        self.b.accept({**self.packet,'message':'/ai APRS nedir?'})
+        await self.b.ai.task
+        self.assertEqual(len(self.session.posts),1)
+
+    async def test_market_disabled_no_ai(self):
+        self.b.cfg['market']=False
+        self.b.accept({**self.packet,'message':'/ai dolar kaç TL?'})
+        await self.b.ai.task
+        self.assertEqual(self.session.posts, [])
+        self.assertIn('kapalı',self.b.queue.get_nowait()[1]['message'])
+
+    async def test_custom_prefix_collision(self):
+        self.b.cfg['prefix']='/ai'
+        self.b.accept({**self.packet,'message':'/ai ping'})
+        self.assertIsNone(self.b.ai.task)
+        self.assertEqual(self.b.queue.qsize(),1)
 
     async def test_setting_change_discards_pending(self):
         self.b.accept(self.packet)

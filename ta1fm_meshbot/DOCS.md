@@ -17,13 +17,14 @@ Web paneli yalnızca HA Ingress üzerinden erişilir. Portu dışarı açmayın.
 
 
 
-### Yapay zekâ (BETA11)
+### Yapay zekâ (BETA11.1)
 
 HA'nın mevcut AI Task varlığı (ör. `ai_task.google_ai_task`) üzerinden kısa bilgi yanıtları üretir.
 Yeni API anahtarı MeshBot'a girilmez. Conversation agent ve cihaz kontrolü kullanılamaz.
 Panelden varlık ID, izinli düğüm ID listesi, günlük toplam istek limiti ve sorgu aralığı ayarlanır.
 Varsayılan kapalıdır. Bot genel ayarlarında özel mesajlara izin verilmelidir.
-Örnek: botun düğümüne RF özel mesajı olarak `/bot ai APRS nedir?`.
+Örnek: botun düğümüne RF özel mesajı olarak `/ai APRS nedir?` (eski komut da çalışır: `/bot ai APRS nedir?`). Özel ön ek /ai ise çakışmayı önlemek için kısa takma ad kullanılmaz.
+Doğrudan fiyat sorguları (ör. `/ai dolar kaç TL?`, `/ai gram altın fiyatı`) etkin piyasa servisini kullanır; AI sağlayıcısına gönderilmez. TCMB günlük kurları ve yaklaşık metal fiyatları kaynak/tarih bilgisiyle döner. Bu istekler de günlük bot sorgu kotasına dahildir.
 Yanıt yalnızca gönderene iletilir; kanal veya MQTT'den istek alınmaz.
 İzinli ID listesi güvenlik kimliği doğrulaması değildir; kişisel veri veya gizli bilgi göndermeyin.
 Soru AI sağlayıcısına gider, sağlayıcı kullanım ücreti uygulayabilir. Her deneme (başarısız dahil) günlük kotadan düşer.

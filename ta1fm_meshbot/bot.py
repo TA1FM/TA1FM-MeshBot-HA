@@ -384,8 +384,9 @@ class Bot:
         parts = msg.strip().split(maxsplit=1)
         if not parts: return
         is_aprs=parts[0].lower()=='/aprs'
+        is_ai_alias=cfg['ai_enabled'] and cfg['prefix']!='/ai' and parts[0].lower()=='/ai'
         if is_aprs and not (cfg['aprs_enabled'] and cfg['aprs_out']): return
-        if not is_aprs and parts[0].lower()!=cfg['prefix']: return
+        if not is_aprs and not is_ai_alias and parts[0].lower()!=cfg['prefix']: return
         sender, entry = d.get('from'), d.get('config_entry_id')
         channel, kind = d.get('channel'), d.get('type')
         if not isinstance(sender,str) or not re.fullmatch(r'![0-9a-fA-F]{8}',sender): return
@@ -404,8 +405,9 @@ class Bot:
             while len(self.seen)>1024: self.seen.popitem(last=False)
         self.stats['rx'] += 1
         sub=parts[1].split(maxsplit=1) if len(parts)>1 else []
-        if not is_aprs and sub and normal(sub[0])=='ai':
-            self.ai.submit(d,sub[1].strip() if len(sub)>1 else '',now)
+        if is_ai_alias or (not is_aprs and sub and normal(sub[0])=='ai'):
+            question = parts[1].strip() if is_ai_alias and len(parts)>1 else (sub[1].strip() if not is_ai_alias and len(sub)>1 else '')
+            self.ai.submit(d, question, now)
             return
         left=cfg['cooldown']-(now-self.last_user.get(sender,-1e9))
         if left>0:
@@ -444,7 +446,7 @@ class Bot:
         if cmd=='haber': return await self.news_answer() if self.cfg['news'] else 'Haber servisi kapalı.'
         if cmd=='yardim':
             if self.cfg['ai_enabled']:
-                return f'MeshBot | Komutlar ({p})\nping, hava il plakası, yarin il plakası, piyasa, deprem, sistem, yardim'+(', haber' if self.cfg['news'] else '')+'; ai soru (özel)'
+                return f'MeshBot | Komutlar ({p})\nping, hava il plakası, yarin il plakası, piyasa, deprem, sistem, yardim'+(', haber' if self.cfg['news'] else '')+('; /ai soru (özel)' if p!='/ai' else '; ai soru (özel)')
             # Keep every command intact even with a long custom prefix.
             return HELP.format(p=p)+('\n'+p+' haber' if self.cfg['news'] else '') if byte_len(HELP.format(p=p)+('\n'+p+' haber' if self.cfg['news'] else ''))<=MAX_BYTES else f'MeshBot | Komutlar ({p})\nping, hava il plakası, yarin il plakası, piyasa, deprem, sistem, yardim'+(', haber' if self.cfg['news'] else '')
         if cmd=='sistem': return f"MeshBot | V{VERSION}\nHA: {'bağlı' if self.connected else 'kapalı'}\nSüre: {int((time.monotonic()-self.started)/60)} dk\nRX: {self.stats['rx']}\nTX: {self.stats['tx']}"
@@ -511,8 +513,15 @@ class Bot:
         except Exception as ex:
             self.stats['errors']+=1; self.log('API',f'RSS {source}: {type(ex).__name__}'); return 'Haber başlıkları şu an alınamadı.'
 
-    async def market_answer(self):
-        cfg=self.cfg
+    async def market_answer(self, assets=None):
+        # Quote requests respect existing market switches and never enable disabled assets.
+        cfg=dict(self.cfg)
+        if assets is not None:
+            for key in ('market_usd','market_eur','market_gbp','market_gold','market_silver','market_ounce'):
+                cfg[key] = cfg[key] and key in assets
+            if not any(cfg[key] for key in assets):
+                return 'İstenen piyasa kalemi kapalı.'
+
         async def fetch(key,url,xml=False):
             try: return await self.get_cached(key,url,300,xml=xml)
             except Exception as ex:

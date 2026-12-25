@@ -18,7 +18,7 @@ class Writer:
 
 class FakeBot:
     def __init__(self):
-        self.cfg=validate(dict(DEFAULT,aprs_enabled=True,aprs_call='TA0XYZ-12',aprs_pass='12345',quake_object_enabled=True))
+        self.cfg=validate(dict(DEFAULT,enabled=True,aprs_enabled=True,aprs_call='TA0XYZ-12',aprs_pass='12345',quake_object_enabled=True))
         self.bridge=Bridge(self); self.writer=Writer()
         self.bridge.writer=self.writer; self.bridge.connected=True
         self.bridge.sig=self.bridge.signature()
@@ -94,3 +94,4 @@ class TestObjects(unittest.IsolatedAsyncioTestCase):
 
 
 if __name__=='__main__': unittest.main()
+
