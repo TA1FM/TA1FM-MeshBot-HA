@@ -72,7 +72,11 @@ def validate_ai(s, obj):
         s[key] = val
     s['ai_entity'] = str(obj.get('ai_entity', s['ai_entity'])).strip()
     s['ai_nodes'] = nodes(obj.get('ai_nodes', s['ai_nodes']))
-    for key, lo, hi in [('ai_daily_limit', 1, 100), ('ai_cooldown', 30, 3600)]:
+    s['ai_access']=obj.get('ai_access','allow')
+    if s['ai_access'] not in ('public','allow'):
+        raise ValueError('Geçersiz AI erişim seçimi.')
+    s['ai_banned']=nodes(obj.get('ai_banned',''))
+    for key, lo, hi in [('ai_daily_limit', 1, 100), ('ai_cooldown', 5, 3600)]:
         val = int(obj.get(key, s[key]))
         if not lo <= val <= hi:
             raise ValueError(f'{key}: {lo}-{hi}')
@@ -93,7 +97,7 @@ def validate_ai(s, obj):
         s[key]=obj.get(key,s[key])
         if s[key] not in choices:
             raise ValueError('AI mesaj/cevap ayarı geçersiz.')
-    if s['ai_enabled'] and not s['ai_nodes']:
+    if s['ai_enabled'] and s['ai_access']=='allow' and not s['ai_nodes']:
         raise ValueError('AI için en az bir izinli düğüm gerekli.')
 
 class AITaskBridge:
@@ -128,9 +132,11 @@ class AITaskBridge:
 
     def eligible(self, d):
         c = self.bot.cfg
+        sender=str(d.get('from','')).lower()
         return (c['enabled'] and c['ai_enabled'] and d.get('type') in ('dm','channel')
                 and d.get('via_mqtt') is False
-                and str(d.get('from','')).lower() in c['ai_nodes'].split(',')
+                and bool(NODE.fullmatch(sender)) and sender not in c['ai_banned'].split(',')
+                and (c['ai_access']=='public' or sender in c['ai_nodes'].split(','))
                 and str(d.get('channel')) in c['ai_channels'].split(',')
                 and c['ai_scope'] in ('both',d.get('type')))
 

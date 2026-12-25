@@ -47,7 +47,7 @@ DEFAULT = dict(enabled=False, prefix='/testbot', channels='0,1,2',
                aprs_access="allow", aprs_allow="", aprs_block="", aprs_cooldown=60,
                tg_enabled=False,tg_out=True,tg_in=False,tg_token="",tg_chat="",tg_channels="2",tg_tx_channel="2",
                tg_entry="",tg_signal=True,tg_botmsg=True,tg_mqtt=True,tg_mode="all",tg_users="",tg_cooldown=30,
-               ai_enabled=False, ai_entity="ai_task.google_ai_task", ai_nodes="", ai_daily_limit=20, ai_cooldown=60,
+               ai_enabled=False, ai_entity="ai_task.google_ai_task", ai_nodes="", ai_access="allow", ai_banned="", ai_daily_limit=20, ai_cooldown=60,
                ai_prefix='/ai', ai_channels='0,1,2', ai_scope='dm', ai_reply='dm', ai_legacy=True, ai_market_enabled=True)
 NEWS_FEEDS = {
     'trt_gundem': ('TRT Haber', 'https://www.trthaber.com/gundem_articles.rss'),
@@ -338,6 +338,8 @@ class Bot:
             raise ValueError('Geçersiz MeshBot ayar yedeği.')
         merged={**self.cfg, **{k:v for k,v in obj.items() if k in DEFAULT}}
         warnings=[]
+        if 'ai_access' not in obj:
+            merged.update(ai_access='allow',ai_banned='')
         if 'ai_scope' not in obj:
             merged.update(ai_scope='dm',ai_reply='dm',ai_channels=obj['channels'],
                           ai_prefix='/ask' if obj['prefix']=='/ai' else '/ai',ai_legacy=True,ai_market_enabled=True)

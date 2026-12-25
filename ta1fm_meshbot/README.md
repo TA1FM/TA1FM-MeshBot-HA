@@ -1,4 +1,4 @@
-# TA1FM MeshBot – Home Assistant Edition V1.0.0 BETA12
+# TA1FM MeshBot – Home Assistant Edition V1.0.0 BETA13
 
 BETA9.1: yardım mesajındaki hava ve yarın örnekleri il plakası olarak gösterilir; gereksiz plaka açıklaması kaldırıldı. Haber komutu servis açıksa gösterilir.
 
@@ -8,7 +8,7 @@ BETA8 üzerine güncelleme. Mevcut Daring-Designs Meshtastic UI v1.2.0-rc.1 veya
 GitHub mağazasından yükleyenler, HA mağazasından güncellemeyi doğrudan uygulayabilir; aşağıdaki ZIP yöntemi yerel kurulum içindir.
 1. HA yedeği alın. BETA8 eklentisini durdurun; kaldırmayın. Eski ZIP'i geri dönüş için saklayın.
 2. ZIP içindeki `ta1fm_meshbot` klasörünün dosyalarını mevcut `/addons/ta1fm_meshbot/` dizinine üzerine yazın. Yeni slug oluşturmayın. `/data/settings.json` eklentinin kalıcı verisidir; dosya aktarımı bu dizine yapılmaz.
-3. HA uygulama/eklenti mağazasında sağ üst menüden güncellemeleri kontrol edin/yeniden yükleyin. Mevcut TA1FM MeshBot uygulamasında 1.0.0-beta12 güncellemesini uygulayın ve başlatın. Tarayıcıda paneli yenileyin.
+3. HA uygulama/eklenti mağazasında sağ üst menüden güncellemeleri kontrol edin/yeniden yükleyin. Mevcut TA1FM MeshBot uygulamasında 1.0.0-beta13 güncellemesini uygulayın ve başlatın. Tarayıcıda paneli yenileyin.
 4. Ayarların korunduğunu doğrulayın: CH2 (CH-TA1FM ise), yalnızca kanal, geldiği kanal/özel mesaj, MQTT RX tercihi mevcut ayara göre; varsayılan kapalı. Yeni kurulum varsayılanı da CH2 ve kanal cevabıdır. BETA1 PING TEST otomasyonu kapalı kalmalıdır. Otomatik deprem bildirimi varsayılan kapalıdır.
 5. Komutları sırayla test edin; aynı kullanıcı için varsayılan 30 sn ara bırakın. Diğer kanallardan gelen sorgulara cevap verilmemelidir.
 
@@ -78,12 +78,12 @@ Objeler etkinleştirmeden sonraki AFAD olayları için üretilir; olay zamanı U
 
 
 
-### Yapay zekâ (BETA12)
+### Yapay zekâ (BETA13)
 
 HA'nın mevcut AI Task varlığı (ör. `ai_task.google_ai_task`) üzerinden kısa bilgi yanıtları üretir.
 Yeni API anahtarı MeshBot'a girilmez. Conversation agent ve cihaz kontrolü kullanılamaz.
 Panelden varlık ID, izinli düğüm ID listesi, günlük toplam istek limiti ve sorgu aralığı ayarlanır.
-Varsayılan kapalıdır. AI kanalları, mesaj türü, cevap şekli ve komut ön eki genel bot ayarlarından bağımsızdır; genel ana anahtar açık olmalıdır. Özel mesaj ve özel cevap varsayılandır. Kanalda soru/cevap seçimi isteğe bağlıdır ve izinli düğüm listesi yine zorunludur.
+Varsayılan kapalıdır. AI kanalları, mesaj türü, cevap şekli ve komut ön eki genel bot ayarlarından bağımsızdır; genel ana anahtar açık olmalıdır. Özel mesaj ve özel cevap varsayılandır. Kanalda soru/cevap seçimi isteğe bağlıdır ve her iki erişim modunda da kullanılabilir. Herkese açık modda izinli ID gerekmez. Yasaklı ID’ler her iki modda, özel mesajda ve kanalda öncelikle engellenir. Liste biçimi !1234abcd,!abc12345 (en fazla 30). Eski ayarlar izinli modda kalır. Günlük kota ve 5–3600 saniyelik aralık ortaktır.
 Örnek: botun düğümüne RF özel mesajı olarak `/ai APRS nedir?` (eski komut da çalışır: `/bot ai APRS nedir?`). AI ön eki panelden değiştirilebilir; genel bot ön ekiyle ve /aprs ile çakışamaz. Eski komut panelden kapatılabilir.
 Doğrudan fiyat sorguları (ör. `/ai dolar kaç TL?`, `/ai gram altın fiyatı`) etkin piyasa servisini kullanır; AI sağlayıcısına gönderilmez. TCMB günlük kurları ve yaklaşık metal fiyatları kaynak/tarih bilgisiyle döner. Bu istekler de günlük bot sorgu kotasına dahildir.
 Varsayılan yanıt yalnızca gönderene iletilir; kanal mesajlarına ve kanala cevap vermeye panelden ayrıca izin verilebilir. MQTT her zaman kapalıdır.

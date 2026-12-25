@@ -78,12 +78,12 @@ Objeler etkinleştirmeden sonraki AFAD olayları için üretilir; olay zamanı U
 
 
 
-### Yapay zekâ (BETA12)
+### Yapay zekâ (BETA13)
 
 HA'nın mevcut AI Task varlığı (ör. `ai_task.google_ai_task`) üzerinden kısa bilgi yanıtları üretir.
 Yeni API anahtarı MeshBot'a girilmez. Conversation agent ve cihaz kontrolü kullanılamaz.
 Panelden varlık ID, izinli düğüm ID listesi, günlük toplam istek limiti ve sorgu aralığı ayarlanır.
-Varsayılan kapalıdır. AI kanalları, mesaj türü, cevap şekli ve komut ön eki genel bot ayarlarından bağımsızdır; genel ana anahtar açık olmalıdır. Özel mesaj ve özel cevap varsayılandır. Kanalda soru/cevap seçimi isteğe bağlıdır ve izinli düğüm listesi yine zorunludur.
+Varsayılan kapalıdır. AI kanalları, mesaj türü, cevap şekli ve komut ön eki genel bot ayarlarından bağımsızdır; genel ana anahtar açık olmalıdır. Özel mesaj ve özel cevap varsayılandır. Kanalda soru/cevap seçimi isteğe bağlıdır ve her iki erişim modunda da kullanılabilir. Herkese açık modda izinli ID gerekmez. Yasaklı ID’ler her iki modda, özel mesajda ve kanalda öncelikle engellenir. Liste biçimi !1234abcd,!abc12345 (en fazla 30). Eski ayarlar izinli modda kalır. Günlük kota ve 5–3600 saniyelik aralık ortaktır.
 Örnek: botun düğümüne RF özel mesajı olarak `/ai APRS nedir?` (eski komut da çalışır: `/bot ai APRS nedir?`). AI ön eki panelden değiştirilebilir; genel bot ön ekiyle ve /aprs ile çakışamaz. Eski komut panelden kapatılabilir.
 Doğrudan fiyat sorguları (ör. `/ai dolar kaç TL?`, `/ai gram altın fiyatı`) etkin piyasa servisini kullanır; AI sağlayıcısına gönderilmez. TCMB günlük kurları ve yaklaşık metal fiyatları kaynak/tarih bilgisiyle döner. Bu istekler de günlük bot sorgu kotasına dahildir.
 Varsayılan yanıt yalnızca gönderene iletilir; kanal mesajlarına ve kanala cevap vermeye panelden ayrıca izin verilebilir. MQTT her zaman kapalıdır.

@@ -66,6 +66,33 @@ class TestAI(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.b.ai.task)
         self.assertEqual(self.b.ai.state()['used'],1)
 
+    async def test_public_ban_precedes_quota(self):
+        self.b.set_cfg(dict(ai_access='public',ai_nodes='',ai_banned='!1234ABCD,!1234abcd',ai_scope='both',ai_cooldown=5))
+        self.assertEqual(self.b.cfg['ai_banned'],'!1234abcd')
+        for kind in ['channel','dm']:
+            for msg in ['/ai deneme','/bot ai deneme']:
+                self.b.accept({**self.packet,'type':kind,'message':msg,'message_id':None})
+        self.assertEqual(self.b.ai.state()['used'],0)
+        self.assertFalse(self.session.posts)
+        for extra in [{'via_mqtt':True},{'channel':7},{'via_mqtt':None}]:
+            self.assertFalse(self.b.ai.eligible({**self.packet,'from':'!abcdef12',**extra}))
+        self.b.accept({**self.packet,'from':'!abcdef12','message':'/ai test'})
+        await self.b.ai.task
+        self.assertEqual(len(self.session.posts),1)
+        self.assertEqual(Bot(self.session,'TEST').cfg['ai_access'],'public')
+        self.b.set_cfg(dict(ai_banned='!abcdef12'))
+        self.assertTrue(self.b.queue.empty())
+
+    def test_access_validation(self):
+        for change in [dict(ai_banned='bad'),dict(ai_access='everyone'),dict(ai_cooldown=4)]:
+            with self.assertRaises(ValueError): validate({**self.b.cfg,**change})
+        self.b.set_cfg(dict(ai_banned='!1234abcd'))
+        self.assertFalse(self.b.ai.eligible(self.packet))
+        old={k:v for k,v in self.b.cfg.items() if k not in ('ai_access','ai_banned')}
+        self.b.set_cfg(dict(ai_access='public'))
+        self.b.restore_cfg(old)
+        self.assertEqual(self.b.cfg['ai_access'],'allow')
+
     def test_quote_classifier(self):
         for query, key in [('Dolar kaç TL?', 'market_usd'), ('Euro ne kadar?', 'market_eur'),
                            ('Gram altın fiyatı', 'market_gold'), ('Ons altın kaç dolar?', 'market_ounce'),
