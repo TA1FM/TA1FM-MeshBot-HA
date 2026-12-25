@@ -1,5 +1,8 @@
 # Sürüm geçmişi
 
+## 1.0.0-beta16
+- /ai son depremler: AFAD listesinden son 24 saat, Türkiye ve çevresi. Panel eşiği ve kayıt sayısı geçerlidir.
+
 ## 1.0.0-beta15
 - AI hava soruları mevcut hava servisini kullanır. İl belirtilmezse paneldeki varsayılan il kullanılır. Ortak kota geçerlidir.
 

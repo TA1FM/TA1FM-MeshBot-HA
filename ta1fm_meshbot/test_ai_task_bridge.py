@@ -99,6 +99,31 @@ class TestAI(unittest.IsolatedAsyncioTestCase):
         for n in (0,1001):
             with self.assertRaises(ValueError): self.b.set_cfg(dict(ai_daily_limit=n))
 
+    async def test_afad_real_wording(self):
+        now=datetime.now(TZ)
+        self.b.quakes=AsyncMock(return_value=[('a',3.5,now,'Test',8,'ML',40,27)])
+        self.b.accept({**self.packet,'message':'/ai yakın zamanda deprem oldu mu olduysa bilgi ver'})
+        await self.b.ai.task
+        self.assertFalse(self.session.posts)
+        msg=self.b.queue.get_nowait()[1]['message']
+        for s in ('AFAD','Test','M3.5','24 sa'): self.assertIn(s,msg)
+        self.assertLessEqual(byte_len(msg),200)
+
+    async def test_afad_empty_error_disabled(self):
+        from datetime import timedelta
+        self.b.quakes=AsyncMock(return_value=[('a',4,datetime.now(TZ)-timedelta(days=2),'Old')])
+        self.assertIn('eşleşen kayıt yok',await self.b.ai_quake_answer())
+        self.b.quakes.side_effect=TimeoutError()
+        self.assertIn('alınamadı',await self.b.ai_quake_answer())
+        self.b.cfg['earthquake']=False
+        self.assertIn('kapalı',await self.b.ai_quake_answer())
+
+    def test_afad_intents(self):
+        for q in ('son depremler','Deprem oldu mu?', 'Az önce sarsıntı oldu mu?', 'deprem'):
+            self.assertTrue(self.b.recent_quakes(q))
+        for q in ('Deprem nedir?', 'Yarın deprem olacak mı?', 'Deprem çantası nasıl hazırlanır?', 'Hava nasıl?'):
+            self.assertFalse(self.b.recent_quakes(q))
+
     def test_weather_parse(self):
         for q,w in [('hava durumu','hava'),('Tekirdağ’da hava nasıl?', 'hava 59'),('yarın İstanbul hava durumu','yarin 34'),('hava 06','hava 06'),('İzmir kaç derece?', 'hava 35'),('Londra hava durumu',''),('haftalık hava durumu',''),('Hava basıncı nedir?',None),('APRS nedir?',None)]:
             self.assertEqual(self.b.weather_query(q),w,q)

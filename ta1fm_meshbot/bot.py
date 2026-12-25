@@ -70,6 +70,16 @@ def city_id(s):
     return next((k for k, v in CITIES.items() if normal(v['name']) == normal(s)), None)
 
 
+def recent_quakes(question):
+    q=' '.join(re.findall(r'[a-z0-9]+', normal(question)))
+    if not re.search(r'\b(?:deprem|depremler|depremleri|depremleriyle|depremi|sarsinti|sarsintilar)\b',q):
+        return False
+    if re.search(r'\b(?:neden|nasil|onlem|korunma|olacak|olur|tahmin|risk|yarin|bekleniyor|cantasi|nedir deprem|gecmis|tarihi)\b',q):
+        return False
+    return bool(re.fullmatch(r'(?:afad )?(?:deprem|depremler|deprem bilgisi|deprem durumu|sarsinti)',q)
+                or re.search(r'\b(?:son depremler|son deprem|en son|son dakika|yakin zamanda|az once|biraz once|simdi|guncel|oldu mu|olduysa|var mi|nerede oldu|kac buyuklugunde oldu|listele|son sarsintilar)\b',q))
+
+
 def weather_query(question):
     """None: general question. Empty: weather request outside supported cities/dates."""
     q = re.sub(r"['’]", "", normal(question))
@@ -273,6 +283,7 @@ def validate(obj):
 
 
 class Bot:
+    recent_quakes = staticmethod(recent_quakes)
     weather_query = staticmethod(weather_query)
     def __init__(self, session, token):
         self.session, self.token = session, token
@@ -634,7 +645,7 @@ class Bot:
     def quake_line(self,e):
         return f'{e[2].astimezone(TZ):%d.%m %H:%M} | M{e[1]:.1f}'
 
-    def quake_message(self, rows, alert=False):
+    def quake_message(self, rows, alert=False, title='MeshBot | AFAD son depremler'):
         # Keep every requested event's time and magnitude; shorten only location
         # strings when the actual UTF-8 packet budget makes it unavoidable.
         if alert:
@@ -644,7 +655,6 @@ class Bot:
             title='🚨 AFAD DEPREM\n📍 '
             tail=f"\n📈 Büyüklük: {e[1]:.1f}"+(f' ({e[5]})' if e[5] else '')+f"\n⬇️ Derinlik: {depth_text}\n🕒 Saat: {e[2].astimezone(TZ):%H:%M:%S}"
             return title+limited(e[3],MAX_BYTES-byte_len(title+tail))+tail
-        title='MeshBot | AFAD son depremler'
         base=[self.quake_line(e) for e in rows]
         available=MAX_BYTES-byte_len(title)-sum(byte_len(x)+2 for x in base)
         sizes=[byte_len(e[3]) for e in rows]
@@ -654,6 +664,23 @@ class Bot:
                 if available<=0: break
                 if budgets[i]<n: budgets[i]+=1; available-=1
         return '\n'.join([title]+[line+'\n'+limited(e[3],b) for line,e,b in zip(base,rows,budgets)])
+
+    async def ai_quake_answer(self):
+        if not self.cfg['earthquake']:
+            return 'Deprem servisi kapalı.'
+        try:
+            records=await self.quakes()
+            now=datetime.now(timezone.utc)
+            minimum=self.cfg['quake_min']
+            rows=[e for e in records if e[1]>=minimum and 0<=(now-e[2]).total_seconds()<=86400]
+            label=f'AFAD TR ve çevresi | Son 24 sa M≥{minimum:g}'
+            if not rows:
+                return label+'\nAlınan listede eşleşen kayıt yok.'
+            return self.quake_message(rows[:self.cfg['quake_count']],title='MeshBot | '+label)
+        except Exception as ex:
+            self.stats['errors']+=1
+            self.log('API',f'AFAD: {type(ex).__name__}')
+            return 'AFAD deprem bilgisi şu an alınamadı.'
 
     async def quake_answer(self):
         try:

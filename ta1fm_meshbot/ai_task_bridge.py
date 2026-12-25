@@ -182,7 +182,10 @@ class AITaskBridge:
         try:
             assets = quote_assets(question) if self.bot.cfg['ai_market_enabled'] else None
             weather = self.bot.weather_query(question)
-            if weather is not None:
+            if self.bot.recent_quakes(question):
+                answer = await self.bot.ai_quake_answer()
+                self.bot.log('AI','AFAD son deprem sorgusu işlendi.')
+            elif weather is not None:
                 answer = (await self.bot.answer(weather) if weather else
                           'Bugün veya yarın için il adı ya da plaka yazın. Örnek: '+self.bot.cfg['ai_prefix']+' hava 59')
                 self.bot.log('AI','Hava sorgusu yerel olarak işlendi.')
