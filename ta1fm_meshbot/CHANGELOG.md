@@ -1,5 +1,11 @@
 # Sürüm geçmişi
 
+## 1.0.0-beta11 (geliştirme)
+- HA AI Task üzerinden Türkçe kısa bilgi sorgusu: /bot ai Soru.
+- AI varsayılan kapalı; yalnızca izinli düğümlerden RF özel mesajı, ayrı sorgu aralığı ve kalıcı günlük kota.
+- AI çağrısı mevcut TX kuyruğunu bekletmez; cihaz kontrolü veya ev durumu aktarımı yok.
+- AI soru/yanıt içeriği MeshBot loguna yazılmaz. HA ve sağlayıcı kendi kayıtlarını tutabilir.
+
 ## 1.0.0-beta9.1
 - Yardım mesajında hava ve yarin komutları için il plakası gösterimi; ayrı 01-81 açıklaması kaldırıldı.
 - Haber servisi açıksa haber komutu listede kalır. Uzun özel komut ön eklerinde kısa yardım biçimi korunur.
@@ -28,3 +34,4 @@
 - Bağımsız etkinleştirme, büyüklük, süre, tekrar, kontrol, bölge sınırları ve kapasite ayarları.
 - Kalıcı aktif obje ve tekrar önleme kaydı; Kill Object, mevcut APRS bağlantısıyla ortak TX aralığı.
 - Yeni özellik varsayılan kapalıdır.
+

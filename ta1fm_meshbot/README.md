@@ -1,4 +1,4 @@
-# TA1FM MeshBot – Home Assistant Edition V1.0.0 BETA10
+# TA1FM MeshBot – Home Assistant Edition V1.0.0 BETA11
 
 BETA9.1: yardım mesajındaki hava ve yarın örnekleri il plakası olarak gösterilir; gereksiz plaka açıklaması kaldırıldı. Haber komutu servis açıksa gösterilir.
 
@@ -8,7 +8,7 @@ BETA8 üzerine güncelleme. Mevcut Daring-Designs Meshtastic UI v1.2.0-rc.1 veya
 GitHub mağazasından yükleyenler, HA mağazasından güncellemeyi doğrudan uygulayabilir; aşağıdaki ZIP yöntemi yerel kurulum içindir.
 1. HA yedeği alın. BETA8 eklentisini durdurun; kaldırmayın. Eski ZIP'i geri dönüş için saklayın.
 2. ZIP içindeki `ta1fm_meshbot` klasörünün dosyalarını mevcut `/addons/ta1fm_meshbot/` dizinine üzerine yazın. Yeni slug oluşturmayın. `/data/settings.json` eklentinin kalıcı verisidir; dosya aktarımı bu dizine yapılmaz.
-3. HA uygulama/eklenti mağazasında sağ üst menüden güncellemeleri kontrol edin/yeniden yükleyin. Mevcut TA1FM MeshBot uygulamasında 1.0.0-beta10 güncellemesini uygulayın ve başlatın. Tarayıcıda paneli yenileyin.
+3. HA uygulama/eklenti mağazasında sağ üst menüden güncellemeleri kontrol edin/yeniden yükleyin. Mevcut TA1FM MeshBot uygulamasında 1.0.0-beta11 güncellemesini uygulayın ve başlatın. Tarayıcıda paneli yenileyin.
 4. Ayarların korunduğunu doğrulayın: CH2 (CH-TA1FM ise), yalnızca kanal, geldiği kanal/özel mesaj, MQTT RX tercihi mevcut ayara göre; varsayılan kapalı. Yeni kurulum varsayılanı da CH2 ve kanal cevabıdır. BETA1 PING TEST otomasyonu kapalı kalmalıdır. Otomatik deprem bildirimi varsayılan kapalıdır.
 5. Komutları sırayla test edin; aynı kullanıcı için varsayılan 30 sn ara bırakın. Diğer kanallardan gelen sorgulara cevap verilmemelidir.
 
@@ -75,3 +75,16 @@ Telegram belgeleri: https://core.telegram.org/bots/api ve https://core.telegram.
 Panelde **APRS deprem objeleri** bölümünü açın. APRS bağlantısı doğrulanmış ve deprem servisi açık olmalıdır. Mesh → APRS mesaj çıkışının veya otomatik Mesh deprem bildiriminin açılması gerekmez. Varsayılan: kapalı, M3.0, 24 saat, 30 dakikada tekrar, 60 saniyede kontrol, 20 obje, Kill Object etkin. Bölge sınırları AFAD sorgusunun Türkiye ve yakın çevresi kutusu içinde daraltılabilir.
 
 Objeler etkinleştirmeden sonraki AFAD olayları için üretilir; olay zamanı UTC olarak yorumlanır (mevcut AFAD işleyişi). Açıklamada AFAD, büyüklük, varsa derinlik, UTC saat ve sığdığı kadar yer adı bulunur. Obje ömrü deprem zamanından itibaren hesaplanır. Kayıt /data/quake_objects.json içinde korunur. APRS bağlantısı kesilirse bekleyen yayınlar süre dolmamışsa tekrar denenir; Kill paketleri özgün çağrı işareti tekrar bağlandığında gönderilir. Aynı olay tekrar aktif edilmez. APRS özelliğini kapatmadan veya çağrı işaretini değiştirmeden önce obje servisini kapatıp bekleyen objelerin pasifleştirilmesini bekleyin. Kill paketi alıcının geçmiş kayıtlarını silmez; aprs.fi harita görünümü kendi filtrelerine bağlıdır. Veri paylaşımı bilgilendirme amaçlıdır, resmi erken uyarı değildir.
+
+
+
+### Yapay zekâ (BETA11)
+
+HA'nın mevcut AI Task varlığı (ör. `ai_task.google_ai_task`) üzerinden kısa bilgi yanıtları üretir.
+Yeni API anahtarı MeshBot'a girilmez. Conversation agent ve cihaz kontrolü kullanılamaz.
+Panelden varlık ID, izinli düğüm ID listesi, günlük toplam istek limiti ve sorgu aralığı ayarlanır.
+Varsayılan kapalıdır. Bot genel ayarlarında özel mesajlara izin verilmelidir.
+Örnek: botun düğümüne RF özel mesajı olarak `/bot ai APRS nedir?`.
+Yanıt yalnızca gönderene iletilir; kanal veya MQTT'den istek alınmaz.
+İzinli ID listesi güvenlik kimliği doğrulaması değildir; kişisel veri veya gizli bilgi göndermeyin.
+Soru AI sağlayıcısına gider, sağlayıcı kullanım ücreti uygulayabilir. Her deneme (başarısız dahil) günlük kotadan düşer.

@@ -75,3 +75,16 @@ Telegram belgeleri: https://core.telegram.org/bots/api ve https://core.telegram.
 Panelde **APRS deprem objeleri** bölümünü açın. APRS bağlantısı doğrulanmış ve deprem servisi açık olmalıdır. Mesh → APRS mesaj çıkışının veya otomatik Mesh deprem bildiriminin açılması gerekmez. Varsayılan: kapalı, M3.0, 24 saat, 30 dakikada tekrar, 60 saniyede kontrol, 20 obje, Kill Object etkin. Bölge sınırları AFAD sorgusunun Türkiye ve yakın çevresi kutusu içinde daraltılabilir.
 
 Objeler etkinleştirmeden sonraki AFAD olayları için üretilir; olay zamanı UTC olarak yorumlanır (mevcut AFAD işleyişi). Açıklamada AFAD, büyüklük, varsa derinlik, UTC saat ve sığdığı kadar yer adı bulunur. Obje ömrü deprem zamanından itibaren hesaplanır. Kayıt /data/quake_objects.json içinde korunur. APRS bağlantısı kesilirse bekleyen yayınlar süre dolmamışsa tekrar denenir; Kill paketleri özgün çağrı işareti tekrar bağlandığında gönderilir. Aynı olay tekrar aktif edilmez. APRS özelliğini kapatmadan veya çağrı işaretini değiştirmeden önce obje servisini kapatıp bekleyen objelerin pasifleştirilmesini bekleyin. Kill paketi alıcının geçmiş kayıtlarını silmez; aprs.fi harita görünümü kendi filtrelerine bağlıdır. Veri paylaşımı bilgilendirme amaçlıdır, resmi erken uyarı değildir.
+
+
+
+### Yapay zekâ (BETA11)
+
+HA'nın mevcut AI Task varlığı (ör. `ai_task.google_ai_task`) üzerinden kısa bilgi yanıtları üretir.
+Yeni API anahtarı MeshBot'a girilmez. Conversation agent ve cihaz kontrolü kullanılamaz.
+Panelden varlık ID, izinli düğüm ID listesi, günlük toplam istek limiti ve sorgu aralığı ayarlanır.
+Varsayılan kapalıdır. Bot genel ayarlarında özel mesajlara izin verilmelidir.
+Örnek: botun düğümüne RF özel mesajı olarak `/bot ai APRS nedir?`.
+Yanıt yalnızca gönderene iletilir; kanal veya MQTT'den istek alınmaz.
+İzinli ID listesi güvenlik kimliği doğrulaması değildir; kişisel veri veya gizli bilgi göndermeyin.
+Soru AI sağlayıcısına gider, sağlayıcı kullanım ücreti uygulayabilir. Her deneme (başarısız dahil) günlük kotadan düşer.

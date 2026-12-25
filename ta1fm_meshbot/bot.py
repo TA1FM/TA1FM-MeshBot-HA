@@ -14,6 +14,7 @@ import uuid
 from email.utils import parsedate_to_datetime
 from html import unescape
 from version import VERSION
+from ai_task_bridge import AITaskBridge, validate_ai
 from aprs_bridge import Bridge, CALL, calls
 from quake_objects import QuakeObjects
 from telegram_bridge import TelegramBridge, TOKEN, CHAT, tg_users
@@ -45,7 +46,8 @@ DEFAULT = dict(enabled=True, prefix='/bot', channels='2',
                aprs_host="euro.aprs2.net", aprs_port=14580, aprs_channels="2", aprs_entry="",
                aprs_access="allow", aprs_allow="", aprs_block="", aprs_cooldown=60,
                tg_enabled=False,tg_out=True,tg_in=False,tg_token="",tg_chat="",tg_channels="2",tg_tx_channel="2",
-               tg_entry="",tg_signal=True,tg_botmsg=True,tg_mqtt=True,tg_mode="all",tg_users="",tg_cooldown=30)
+               tg_entry="",tg_signal=True,tg_botmsg=True,tg_mqtt=True,tg_mode="all",tg_users="",tg_cooldown=30,
+               ai_enabled=False, ai_entity="ai_task.google_ai_task", ai_nodes="", ai_daily_limit=20, ai_cooldown=60)
 NEWS_FEEDS = {
     'trt_gundem': ('TRT Haber', 'https://www.trthaber.com/gundem_articles.rss'),
     'trt_son': ('TRT Haber', 'https://www.trthaber.com/sondakika_articles.rss'),
@@ -240,6 +242,7 @@ def validate(obj):
         if not s['tg_token'] or not s['tg_chat']: raise ValueError('Telegram için ayrı bot token ve sohbet ID gerekli.')
         if s['tg_out'] and not set(s['tg_channels'].split(',')).issubset(s['channels'].split(',')): raise ValueError('Telegram takip kanalları genel izinli listede olmalı.')
         if s['tg_in'] and s['tg_tx_channel'] not in s['channels'].split(','): raise ValueError('Telegram TX kanalı genel izinli listede olmalı.')
+    validate_ai(s,obj)
     return s
 
 
@@ -294,6 +297,7 @@ class Bot:
             self.log('AYAR', 'Ayarlar okunamadı; güvenlik için bot kapalı.')
 
         self.quake_objects=QuakeObjects(self,DATA/'quake_objects.json')
+        self.ai=AITaskBridge(self,DATA/'ai_quota.json')
 
     def log(self, kind, msg):
         line = f"{datetime.now(TZ):%H:%M:%S} [{kind}] {msg}"
@@ -399,6 +403,10 @@ class Bot:
             self.seen[key] = now
             while len(self.seen)>1024: self.seen.popitem(last=False)
         self.stats['rx'] += 1
+        sub=parts[1].split(maxsplit=1) if len(parts)>1 else []
+        if not is_aprs and sub and normal(sub[0])=='ai':
+            self.ai.submit(d,sub[1].strip() if len(sub)>1 else '',now)
+            return
         left=cfg['cooldown']-(now-self.last_user.get(sender,-1e9))
         if left>0:
             self.drop(f'{sender}: kullanıcı koruması {math.ceil(left)} sn'); return
@@ -435,6 +443,8 @@ class Bot:
         if cmd=='deprem': return await self.quake_answer() if self.cfg['earthquake'] else 'Deprem servisi kapalı.' 
         if cmd=='haber': return await self.news_answer() if self.cfg['news'] else 'Haber servisi kapalı.'
         if cmd=='yardim':
+            if self.cfg['ai_enabled']:
+                return f'MeshBot | Komutlar ({p})\nping, hava il plakası, yarin il plakası, piyasa, deprem, sistem, yardim'+(', haber' if self.cfg['news'] else '')+'; ai soru (özel)'
             # Keep every command intact even with a long custom prefix.
             return HELP.format(p=p)+('\n'+p+' haber' if self.cfg['news'] else '') if byte_len(HELP.format(p=p)+('\n'+p+' haber' if self.cfg['news'] else ''))<=MAX_BYTES else f'MeshBot | Komutlar ({p})\nping, hava il plakası, yarin il plakası, piyasa, deprem, sistem, yardim'+(', haber' if self.cfg['news'] else '')
         if cmd=='sistem': return f"MeshBot | V{VERSION}\nHA: {'bağlı' if self.connected else 'kapalı'}\nSüre: {int((time.monotonic()-self.started)/60)} dk\nRX: {self.stats['rx']}\nTX: {self.stats['tx']}"
@@ -709,7 +719,7 @@ class Bot:
                 elif d.get('bridge_out') and d['type']!='bridge_ack':
                     result=await self.bridge.from_mesh(d,q)
                 else:
-                    result=d['message'] if d['type'] in ('alert','scheduled','bridge_in','bridge_ack','tg_in') else await self.answer(q,d)
+                    result=d['message'] if d['type'] in ('alert','scheduled','bridge_in','bridge_ack','tg_in','ai_reply') else await self.answer(q,d)
                 result=limited(result) if d['type']=='alert' else branded(result)
                 self.phase='TX bekliyor'
                 await asyncio.sleep(max(0,self.cfg['tx_gap']-(time.monotonic()-self.last_tx)))
@@ -721,14 +731,18 @@ class Bot:
                     self.drop('APRS ACK iptal'); continue
                 if d['type']=='tg_in' and (not self.telegram.active('tg_in') or d['tg_sig']!=self.telegram.signature()):
                     self.drop('Telegram köprü TX iptal'); continue
+                if d['type']=='ai_reply' and not self.ai.eligible({**d,'type':'dm'}):
+                    self.drop('AI: TX izni kaldırıldı.'); continue
                 self.phase='Gönderiliyor'
                 payload=dict(channel=d['channel'],message=result)
                 if d['config_entry_id']: payload['config_entry_id']=d['config_entry_id']
-                if (d['type']=='bridge_ack' and d.get('ack_scope')=='dm') or (d['type'] not in ('alert','weather_auto','scheduled','bridge_in','bridge_ack','tg_in') and (self.cfg['reply']=='dm' or d['type']=='dm')): payload['to']=d['from']
+                if d['type']=='ai_reply' or (d['type']=='bridge_ack' and d.get('ack_scope')=='dm') or (d['type'] not in ('alert','weather_auto','scheduled','bridge_in','bridge_ack','tg_in') and (self.cfg['reply']=='dm' or d['type']=='dm')): payload['to']=d['from']
                 self.last_tx=time.monotonic()
                 async with self.session.post('http://supervisor/core/api/services/meshtastic_ui/send_message',headers=self.headers,json=payload,timeout=aiohttp.ClientTimeout(total=20)) as r:
                     if r.status>=400: raise RuntimeError(f'HA eylemi HTTP {r.status}: {(await r.text())[:300]}')
-                self.stats['tx']+=1; self.log('TX',f"{payload.get('to','KANAL')} CH{d['channel']} (HA; MQTT teslimi doğrulanmaz): {result}")
+                self.stats['tx']+=1
+                if d['type']=='ai_reply': self.log('AI','Özel metin yanıtı TX isteği OK.')
+                else: self.log('TX',f"{payload.get('to','KANAL')} CH{d['channel']} (HA; MQTT teslimi doğrulanmaz): {result}")
                 if d['type']=='tg_in': self.telegram.stats['mesh']+=1
                 self.telegram.bot_message(d,payload)
                 if d['type']=='bridge_in': await self.bridge.delivered(d)
@@ -769,7 +783,7 @@ class Bot:
             return dict(sender=d.get('from_name') or d.get('from') or 'AFAD',channel=d['channel'],query=q[:120],phase=phase,age=int(time.monotonic()-received))
         items=[row(x,'Kuyrukta') for x in self.pending.values()]
         if self.current and self.current[0]==self.generation: items.insert(0,row(self.current,self.phase))
-        return dict(version=VERSION,connected=self.connected,quake_objects=self.quake_objects.state(),settings={k:v for k,v in self.cfg.items() if k not in ('aprs_pass','tg_token')},telegram_stats=self.telegram.stats,telegram_status=self.telegram.status,telegram_poll=self.telegram.poll_status,telegram_token_set=bool(self.cfg['tg_token']),aprs_connected=self.bridge.ready(),aprs_stats=self.bridge.stats,stats=self.stats,
+        return dict(version=VERSION,connected=self.connected,ai=self.ai.state(),quake_objects=self.quake_objects.state(),settings={k:v for k,v in self.cfg.items() if k not in ('aprs_pass','tg_token')},telegram_stats=self.telegram.stats,telegram_status=self.telegram.status,telegram_poll=self.telegram.poll_status,telegram_token_set=bool(self.cfg['tg_token']),aprs_connected=self.bridge.ready(),aprs_stats=self.bridge.stats,stats=self.stats,
                     queue=len(items),pending=items,weather_wait=(max(0,math.ceil(self.weather_next-time.monotonic())) if self.weather_next is not None else None),tx_wait=max(0,math.ceil(self.cfg['tx_gap']-(time.monotonic()-self.last_tx))),uptime=int(time.monotonic()-self.started),logs=list(self.logs))
 
 
@@ -819,8 +833,10 @@ async def main():
         tasks=[asyncio.create_task(bot.listen()),asyncio.create_task(bot.worker()),asyncio.create_task(bot.alert_loop()),asyncio.create_task(bot.quake_objects.loop()),asyncio.create_task(bot.weather_loop()),asyncio.create_task(bot.schedule_loop()),asyncio.create_task(bot.bridge.loop()),asyncio.create_task(bot.telegram.tx_loop()),asyncio.create_task(bot.telegram.rx_loop())]
         try: await asyncio.gather(*tasks)
         finally:
+            if bot.ai.task and not bot.ai.task.done(): tasks.append(bot.ai.task)
             for task in tasks: task.cancel()
             await asyncio.gather(*tasks,return_exceptions=True); await runner.cleanup()
 
 if __name__=='__main__': asyncio.run(main())
+
 

@@ -1,0 +1,86 @@
+import asyncio
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from ai_task_bridge import AITaskBridge, HA_AI_URL
+from bot import Bot, DEFAULT, branded, byte_len, validate
+
+class MockResponse:
+    status=200
+    async def __aenter__(self): return self
+    async def __aexit__(self,*args): pass
+    def raise_for_status(self): pass
+    async def json(self): return {'changed_states':[], 'service_response':{'data':'APRS otomatik paket raporlama sistemidir.'}}
+
+class MockSession:
+    def __init__(self): self.posts=[]
+    def post(self,url,**kwargs):
+        self.posts.append((url,kwargs))
+        return MockResponse()
+
+class TestAI(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.patch=patch('bot.DATA',Path(self.tmp.name)); self.patch.start()
+        self.session=MockSession()
+        self.b=Bot(self.session,'TEST')
+        self.b.cfg=validate(dict(DEFAULT,scope='both',channels='0,2',ai_enabled=True,ai_nodes='!1234abcd',ai_daily_limit=1))
+        self.b.connected=True
+        self.packet=dict(message='/bot ai APRS nedir?',from_name='TEST',channel=2,type='dm',via_mqtt=False,config_entry_id='radyo',message_id=1)
+        self.packet['from']='!1234abcd'
+
+    def tearDown(self):
+        self.patch.stop(); self.tmp.cleanup()
+
+    def test_old_defaults_and_validation(self):
+        old={k:v for k,v in DEFAULT.items() if not k.startswith('ai_')}
+        self.assertFalse(validate(old)['ai_enabled'])
+        for obj in (dict(ai_enabled=True),dict(ai_entity='conversation.agent'),dict(ai_nodes='not-id'),dict(ai_cooldown=0)):
+            with self.assertRaises(ValueError): validate(dict(DEFAULT,**obj))
+
+    async def test_allowed_dm_only_and_quota_persists(self):
+        for changes in ({'type':'channel'}, {'via_mqtt':True}, {'from':'!aabbccdd'}):
+            self.b.accept({**self.packet,**changes,'message_id':None})
+            self.assertFalse(self.b.ai.task)
+        self.b.accept(self.packet)
+        await self.b.ai.task
+        self.assertEqual(len(self.session.posts),1)
+        url,kw=self.session.posts[0]
+        self.assertEqual(url,HA_AI_URL)
+        self.assertEqual(kw['json']['entity_id'],'ai_task.google_ai_task')
+        self.assertNotIn('!1234abcd', str(kw['json']))
+        self.assertNotIn('radyo', str(kw['json']))
+        self.assertNotIn('APRS nedir?', ' '.join(self.b.logs))
+        self.assertEqual(self.b.queue.qsize(),1)
+        item=self.b.queue.get_nowait()
+        self.assertEqual(item[1]['type'],'ai_reply')
+        self.assertEqual(item[1]['from'],'!1234abcd')
+        self.assertLessEqual(byte_len(branded('ş'*400)),200)
+        self.b.ai=AITaskBridge(self.b,Path(self.tmp.name)/'ai_quota.json')
+        self.b.accept({**self.packet,'message_id':2})
+        self.assertFalse(self.b.ai.task)
+        self.assertEqual(self.b.ai.state()['used'],1)
+
+    async def test_setting_change_discards_pending(self):
+        self.b.accept(self.packet)
+        self.b.clear_queue()
+        await self.b.ai.task
+        self.assertTrue(self.b.queue.empty())
+
+    async def test_worker_private_reply(self):
+        self.b.accept(self.packet)
+        await self.b.ai.task
+        task=asyncio.create_task(self.b.worker())
+        await asyncio.wait_for(self.b.queue.join(),2)
+        task.cancel()
+        await asyncio.gather(task,return_exceptions=True)
+        url,kw=self.session.posts[-1]
+        self.assertIn('send_message',url)
+        self.assertEqual(kw['json']['to'],'!1234abcd')
+        self.assertTrue(kw['json']['message'].startswith('MeshBot'))
+        self.assertNotIn('otomatik paket', ' '.join(self.b.logs))
+
+if __name__=='__main__': unittest.main()

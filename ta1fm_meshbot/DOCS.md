@@ -14,3 +14,16 @@ Mevcut yerel eklentiden geçiyorsanız önce tam HA yedeği ve panel JSON yedeğ
 - [Son kullanıcı kılavuzu](https://github.com/TA1FM/TA1FM-MeshBot-HA/blob/main/docs/Son_Kullanici_Kilavuzu.md)
 
 Web paneli yalnızca HA Ingress üzerinden erişilir. Portu dışarı açmayın. BETA9 sürümü deneme sürümüdür; GitHub üzerinden kurulum canlı test edilmelidir.
+
+
+
+### Yapay zekâ (BETA11)
+
+HA'nın mevcut AI Task varlığı (ör. `ai_task.google_ai_task`) üzerinden kısa bilgi yanıtları üretir.
+Yeni API anahtarı MeshBot'a girilmez. Conversation agent ve cihaz kontrolü kullanılamaz.
+Panelden varlık ID, izinli düğüm ID listesi, günlük toplam istek limiti ve sorgu aralığı ayarlanır.
+Varsayılan kapalıdır. Bot genel ayarlarında özel mesajlara izin verilmelidir.
+Örnek: botun düğümüne RF özel mesajı olarak `/bot ai APRS nedir?`.
+Yanıt yalnızca gönderene iletilir; kanal veya MQTT'den istek alınmaz.
+İzinli ID listesi güvenlik kimliği doğrulaması değildir; kişisel veri veya gizli bilgi göndermeyin.
+Soru AI sağlayıcısına gider, sağlayıcı kullanım ücreti uygulayabilir. Her deneme (başarısız dahil) günlük kotadan düşer.

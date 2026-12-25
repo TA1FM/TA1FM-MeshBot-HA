@@ -1,5 +1,5 @@
 name: TA1FM MeshBot
-version: "1.0.0-beta10"
+version: "1.0.0-beta11"
 slug: ta1fm_meshbot
 description: Meshtastic bilgi botu - Home Assistant Edition
 url: https://github.com/TA1FM/TA1FM-MeshBot-HA
@@ -17,4 +17,5 @@ panel_title: TA1FM MeshBot
 panel_admin: true
 options: {}
 schema: {}
+
 
