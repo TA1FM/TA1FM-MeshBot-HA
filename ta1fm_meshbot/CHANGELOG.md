@@ -1,5 +1,11 @@
 # Sürüm geçmişi
 
+## 1.0.0-beta18
+- Panelde yanlış bağlantı uyarısına neden olan tanımsız JavaScript değişkeni kaldırıldı.
+- Panel API, HA bağlantısı ve görüntüleme hataları ayrıldı; son başarılı veri zamanı ve otomatik yeniden deneme eklendi.
+- Merkezi RELEASE değeri mağaza/panel başlıklarını, depo adını, manifestleri, README ve ZIP sürümünü senkronize eder. Test slug ve ayarlar korunur.
+- Panel ve sürüm senkronizasyon testleri eklendi.
+
 ## 1.0.0-beta17
 - /ai günün önemli haber başlıkları nelerdir: panelde seçili RSS akışından en yeni başlıklar. 200 bayt, en fazla iki başlık.
 

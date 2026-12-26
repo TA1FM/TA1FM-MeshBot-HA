@@ -1,14 +1,14 @@
-# TA1FM MeshBot – Home Assistant Edition V1.0.0 BETA17
+# TA1FM MeshBot – Home Assistant Edition V1.0.0 BETA18
 
-BETA9.1: yardım mesajındaki hava ve yarın örnekleri il plakası olarak gösterilir; gereksiz plaka açıklaması kaldırıldı. Haber komutu servis açıksa gösterilir.
+Güncel test sürümü: 1.0.0-beta18. Ayrıntılar için CHANGELOG.md dosyasına bakın. Panel ve HA bağlantı durumları ayrı gösterilir; son başarılı veri zamanı izlenebilir.
 
-BETA8 üzerine güncelleme. Mevcut Daring-Designs Meshtastic UI v1.2.0-rc.1 veya uyumlu sonraki sürüm üzerinden HA olayları/eylemleri ile çalışır; ikinci radyo bağlantısı açmaz. SUPERVISOR_TOKEN otomatik sağlanır.
+Mevcut AI test eklentisi üzerine güncelleme. Mevcut Daring-Designs Meshtastic UI v1.2.0-rc.1 veya uyumlu sonraki sürüm üzerinden HA olayları/eylemleri ile çalışır; ikinci radyo bağlantısı açmaz. SUPERVISOR_TOKEN otomatik sağlanır.
 
-## BETA8'den yükseltme (HAOS, aarch64 / amd64)
+## Mevcut test eklentisini yükseltme (HAOS, aarch64 / amd64)
 GitHub mağazasından yükleyenler, HA mağazasından güncellemeyi doğrudan uygulayabilir; aşağıdaki ZIP yöntemi yerel kurulum içindir.
-1. HA yedeği alın. BETA8 eklentisini durdurun; kaldırmayın. Eski ZIP'i geri dönüş için saklayın.
-2. ZIP içindeki `ta1fm_meshbot` klasörünün dosyalarını mevcut `/addons/ta1fm_meshbot/` dizinine üzerine yazın. Yeni slug oluşturmayın. `/data/settings.json` eklentinin kalıcı verisidir; dosya aktarımı bu dizine yapılmaz.
-3. HA uygulama/eklenti mağazasında sağ üst menüden güncellemeleri kontrol edin/yeniden yükleyin. Mevcut TA1FM MeshBot uygulamasında 1.0.0-beta17 güncellemesini uygulayın ve başlatın. Tarayıcıda paneli yenileyin.
+1. HA yedeği alın. Eski eklentiyi durdurun; kaldırmayın. Eski ZIP'i geri dönüş için saklayın.
+2. ZIP içindeki `ta1fm_meshbot` klasörünün dosyalarını mevcut yerel test eklentisinin `/addons/` altındaki dizinine üzerine yazın. Mevcut test slug değeri (`ta1fm_meshbot_beta11_test`) korunmalıdır; yeni slug oluşturmayın. `/data/settings.json` eklentinin kalıcı verisidir; dosya aktarımı bu dizine yapılmaz.
+3. HA uygulama/eklenti mağazasında sağ üst menüden güncellemeleri kontrol edin/yeniden yükleyin. Mevcut TA1FM MeshBot Test uygulamasında 1.0.0-beta18 güncellemesini uygulayın ve başlatın. Tarayıcıda paneli yenileyin.
 4. Ayarların korunduğunu doğrulayın: CH2 (CH-TA1FM ise), yalnızca kanal, geldiği kanal/özel mesaj, MQTT RX tercihi mevcut ayara göre; varsayılan kapalı. Yeni kurulum varsayılanı da CH2 ve kanal cevabıdır. BETA1 PING TEST otomasyonu kapalı kalmalıdır. Otomatik deprem bildirimi varsayılan kapalıdır.
 5. Komutları sırayla test edin; aynı kullanıcı için varsayılan 30 sn ara bırakın. Diğer kanallardan gelen sorgulara cevap verilmemelidir.
 
@@ -55,7 +55,7 @@ Varsayılan kapalı. `/bot haber` açıkken seçilen TRT Haber veya NTV RSS akı
 Varsayılan kapalı. En fazla 20 mesaj; her biri için etkinlik, saat (Türkiye), haftanın günleri, metin, TX kanalları ve gerekirse radyo ID. Başlık dahil 200 bayt. Aynı mesaj ID/gün için deneme kaydı `/data/schedule_done.json` dosyasında, kuyruğa almadan önce saklanır; yeniden başlatma tekrar yayın oluşturmaz. Kaçırılmış saatler telafi edilmez. Bağlantı/kuyruk/yeniden başlatma nedeniyle yayın kaçabilir; kesin teslim garantisi yoktur. Ayar yedeği planları içerir ancak gönderim geçmişini içermez.
 
 ## Sürüm oluşturma
-Yalnızca `version.py` içindeki RELEASE değerini değiştirin ve `python package.py` çalıştırın. HA config.yaml, README ve ZIP adı bu değerden üretilir; panel, log ve /bot sistem Python VERSION değerini kullanır.
+Yalnızca `version.py` içindeki RELEASE değerini değiştirin. `python package.py` manifestleri ve README dosyalarını senkronize eder, ardından ZIP üretir. Yalnızca senkronizasyon için `python package.py --sync-only`, kontrol için `python package.py --check` kullanın. HA sürümü, mağaza/panel ve depo adları, README ve ZIP adı bu değerden üretilir. Panel HTML, API, log ve /bot sistem aynı Python VERSION değerini kullanır. Geçmiş sürüm notları ve kalıcı test slug değeri değiştirilmez.
 
 ## BETA7 – APRS köprüsü
 Varsayılan kapalı; boşta olan kendi çağrı işaretiniz/SSID ve APRS-IS passcode girin. Ayrı TCP bağlantısı, varsayılan euro.aprs2.net:14580. Diğer APRS botuna dokunmaz. APRS-IS login doğrulaması olmadan TX yok. Passcode açık TCP ile sunucuya gider; yerel ayarlarda saklanır, panel durumunda gösterilmez; tam JSON yedeğine dahildir. İlk testte yalnızca kendi çağrılarınızı izinli listeye yazın ve özel CH2'yi seçin. Çağrı listesi kriptografik doğrulama değildir. Genel erişim kayıt gerektirmez. `/aprs HEDEF Mesaj` Mesh üzerinden gönderir (ASCII dönüşümü, başlık dahil 67 karakter; uzun metin reddedilir). APRS tarafından köprü çağrısına `CH2 Merhaba` gönderilir; sadece izinli kanala yayınlanır. Normal APRS cevaplarını Mesh'e özel olarak yönlendirme yoktur. ACK/REJ yalnızca gelen protokol cevabını bildirir; Mesh yayınında ACK başarılı HA eylemini gösterir, tüm radyoların teslim aldığını değil. Otomatik APRS yeniden deneme yok; kopuşta bekleyen ACK kayıtları silinir. Tekrar koruması çalışma süresince bellektedir. Genel kanal mesajları herkese açık olabilir. Kullanımın yerel mevzuata ve ağ kurallarına uygunluğunu doğrulayın.
@@ -78,7 +78,7 @@ Objeler etkinleştirmeden sonraki AFAD olayları için üretilir; olay zamanı U
 
 
 
-### Yapay zekâ (BETA13)
+### Yapay zekâ
 
 HA'nın mevcut AI Task varlığı (ör. `ai_task.google_ai_task`) üzerinden kısa bilgi yanıtları üretir.
 Yeni API anahtarı MeshBot'a girilmez. Conversation agent ve cihaz kontrolü kullanılamaz.

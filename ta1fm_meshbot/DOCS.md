@@ -13,11 +13,11 @@ Mevcut yerel eklentiden geçiyorsanız önce tam HA yedeği ve panel JSON yedeğ
 - [Ayrıntılı teknik açıklamalar](https://github.com/TA1FM/TA1FM-MeshBot-HA/blob/main/ta1fm_meshbot/README.md)
 - [Son kullanıcı kılavuzu](https://github.com/TA1FM/TA1FM-MeshBot-HA/blob/main/docs/Son_Kullanici_Kilavuzu.md)
 
-Web paneli yalnızca HA Ingress üzerinden erişilir. Portu dışarı açmayın. BETA9 sürümü deneme sürümüdür; GitHub üzerinden kurulum canlı test edilmelidir.
+Web paneli yalnızca HA Ingress üzerinden erişilir. Portu dışarı açmayın. Bu dal test sürümüdür; GitHub üzerinden kurulum canlı test edilmelidir.
 
 
 
-### Yapay zekâ (BETA13)
+### Yapay zekâ
 
 HA'nın mevcut AI Task varlığı (ör. `ai_task.google_ai_task`) üzerinden kısa bilgi yanıtları üretir.
 Yeni API anahtarı MeshBot'a girilmez. Conversation agent ve cihaz kontrolü kullanılamaz.

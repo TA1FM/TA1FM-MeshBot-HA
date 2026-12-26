@@ -1,6 +1,6 @@
 # TA1FM MeshBot – Home Assistant Edition
 
-**V1.0.0 BETA10** · Meshtastic ↔ APRS ↔ Telegram
+**V1.0.0 BETA18 Test** · Meshtastic ↔ APRS ↔ Telegram · AI
 
 TA1FM MeshBot, Home Assistant üzerinden Meshtastic kanalında bilgi servisleri sunan ve APRS-IS ile Telegram arasında çift yönlü mesajlaşmayı sağlayan amatör telsiz projesidir.
 
@@ -52,6 +52,7 @@ Köprülerin ve ilgili kanal izinlerinin açık olması gerekir. Telegram komut 
 - İsteğe bağlı otomatik hava/deprem yayınları ve zamanlanmış kanal mesajları.
 - APRS-IS köprüsü, isteğe bağlı ACK ve özgün kanal/DM yönlendirmesi.
 - Telegram grup köprüsü; iki yön bağımsız açılıp kapatılabilir.
+- İsteğe bağlı AI bilgi sorguları (HA AI Task), izinli kanal/düğüm ayarları ve kota.
 - TX kuyruğu, kullanıcı süre koruması, tekrar/döngü önleme, loglar ve ayar yedeği.
 
 ## Kurulum notları
@@ -62,18 +63,22 @@ Home Assistant OS üzerinde yerel eklenti olarak çalışır. BETA9 paketinde aa
 
 ## Home Assistant mağazası üzerinden kurulum
 
-**Dağıtım durumu:** BETA8'in HA mağazasından kurulumu ve BETA9 otomatik güncellemesi kullanıcı tarafından doğrulandı. BETA9.1 kaynakları yayımlandı; yeni sürümün canlı testi bekleniyor.
+**Dağıtım durumu:** Bu dal AI test eklentisi içindir. Mevcut test eklentisinde 1.0.0-beta18 sürümünü güncelleyin; ana dalın eklentisi ayrı kalır. Canlı HAOS/RF testi ayrıca gereklidir.
 
 Kurulum adımları:
 
 1. Home Assistant → Ayarlar → Uygulamalar/Eklentiler → Mağaza → Depolar bölümünü açın.
-2. `https://github.com/TA1FM/TA1FM-MeshBot-HA` adresini ekleyin.
-3. TA1FM MeshBot'u seçin, yükleyin ve başlatın.
+2. Bu test dalına ait mevcut depo kaydını kullanın (ana dalı veya ikinci bir eklentiyi kurmanız gerekmez).
+3. Mevcut TA1FM MeshBot Test eklentisini güncelleyin ve başlatın.
 4. Web UI üzerinden kanal ve komut ön eki ayarlarını yapın. TAMESH için ön ek `/bot` olmalıdır.
 
 Yerel eklentiden geçişte önce HA ve panel ayar yedeği alın. Yerel kurulum ile depo kurulumu ayrı örnekler olabilir; eskisini durdurun, iki botu aynı anda çalıştırmayın. BETA9 tam JSON ayar yedeği Telegram token'ı ve APRS passcode'u içerir; dosya şifrelenmemiştir, özel saklayın ve GitHub'a yüklemeyin. BETA8 yedeğinde eksik olan bilgiler kayıtlıysa korunur; aksi halde ilgili köprü kapalı yüklenir. Eski eklentiyi test tamamlanmadan kaldırmayın.
 
 ## Sürüm durumu
+
+Güncel test sürümü: **1.0.0-beta18**. Değişiklikler: [CHANGELOG](ta1fm_meshbot/CHANGELOG.md).
+
+Sürüm numarası sadece `ta1fm_meshbot/version.py` içindeki `RELEASE` değerinden yönetilir. `python ta1fm_meshbot/package.py --sync-only` ile HA manifestleri ve README dosyaları güncellenir; `--check` ile doğrulanır.
 
 BETA10: İsteğe bağlı AFAD deprem objeleri, ayarlanabilir süre, tekrar aralığı, büyüklük, bölge ve kalıcı Kill Object takibi. Yeni özellik varsayılan kapalı; canlı HAOS/APRS-IS testi bekleniyor.
 
