@@ -100,3 +100,16 @@ test('timeout, no overlapping interval requests, and next poll recovers',async()
     assert.match(h.value('panelDetail'),/zaman aşımı/);
     h.mode('ok');await h.poll();assert.equal(h.value('panelStatus'),'Panel bağlantısı aktif');
 });
+
+
+test('pharmacy panel shows status and command but never exposes an API key',async()=>{
+    const h=harness();await h.ready;
+    h.state.settings.pharmacy_enabled=true;
+    h.state.pharmacy={key_set:true,status:'Veri alındı',last_success:'26.12.2026 14:00:00'};
+    await h.poll();
+    assert.match(h.value('pharmacyStatus'),/Etkin.*Kayıtlı.*Veri alındı/);
+    assert.match(h.value('pharmacyExample'),/Tekirdağ Çorlu nöbetçi eczane/);
+    assert.ok(h.nodes.get('commands').children.some(c=>c.textContent==='/ai nöbetçi eczane'));
+    h.state.settings.pharmacy_enabled=false;await h.poll();
+    assert.match(h.value('pharmacyStatus'),/Kapalı/);
+});

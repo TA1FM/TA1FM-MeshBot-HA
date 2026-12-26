@@ -54,7 +54,7 @@ def main():
     name = 'TA1FM_MeshBot_HA_v'+VERSION.replace(' ', '_')+'.zip'
     out = args.output_dir / name
     out.parent.mkdir(parents=True, exist_ok=True)
-    files = ['Dockerfile','README.md','README.template.md','DOCS.md','bot.py','ai_task_bridge.py','aprs_bridge.py','quake_objects.py','CHANGELOG.md','telegram_bridge.py','cities.json','config.yaml','index.html','requirements.txt','version.py','package.py','test_ai_task_bridge.py','test_quake_objects.py','test_panel.js','test_release.py']
+    files = ['Dockerfile','README.md','README.template.md','DOCS.md','bot.py','ai_task_bridge.py','pharmacy.py','aprs_bridge.py','quake_objects.py','CHANGELOG.md','telegram_bridge.py','cities.json','config.yaml','index.html','requirements.txt','version.py','package.py','test_ai_task_bridge.py','test_pharmacy.py','test_quake_objects.py','test_panel.js','test_release.py']
     with ZipFile(out, 'w', ZIP_DEFLATED) as z:
         for file in files:
             z.write(ROOT / file, 'ta1fm_meshbot/'+file)

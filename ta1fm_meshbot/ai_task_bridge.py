@@ -179,10 +179,18 @@ class AITaskBridge:
         self.bot.log('AI','Metin sorgusu alındı.')
 
     async def generate(self, d, question, now, generation, entity):
+        pharmacy_day = None
         try:
             assets = quote_assets(question) if self.bot.cfg['ai_market_enabled'] else None
             weather = self.bot.weather_query(question)
-            if self.bot.recent_quakes(question):
+            if self.bot.pharmacy_query(question):
+                from pharmacy import duty_day
+                requested_day=duty_day(self.bot.pharmacy.now())
+                answer = await self.bot.pharmacy.answer(question)
+                if answer.startswith('MeshBot | Nöbetçi eczane'):
+                    pharmacy_day=requested_day
+                self.bot.log('AI','Nöbetçi eczane sorgusu yerel veri servisine yönlendirildi.')
+            elif self.bot.recent_quakes(question):
                 answer = await self.bot.ai_quake_answer()
                 self.bot.log('AI','AFAD son deprem sorgusu işlendi.')
             elif self.bot.news_query(question):
@@ -219,4 +227,6 @@ class AITaskBridge:
             return
         packet = {k:d[k] for k in ('from','channel','config_entry_id','via_mqtt') if k in d}
         packet.update(type='ai_reply', ai_kind=d['type'], message=answer)
+        if pharmacy_day:
+            packet['pharmacy_day']=pharmacy_day
         self.bot.enqueue(packet, 'AI yanıtı', now)

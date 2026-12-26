@@ -1,6 +1,6 @@
 # TA1FM MeshBot – Home Assistant Edition
 
-**V1.0.0 BETA18 Test** · Meshtastic ↔ APRS ↔ Telegram · AI
+**V1.0.0 BETA19 Test** · Meshtastic ↔ APRS ↔ Telegram · AI
 
 TA1FM MeshBot, Home Assistant üzerinden Meshtastic kanalında bilgi servisleri sunan ve APRS-IS ile Telegram arasında çift yönlü mesajlaşmayı sağlayan amatör telsiz projesidir.
 
@@ -52,6 +52,7 @@ Köprülerin ve ilgili kanal izinlerinin açık olması gerekir. Telegram komut 
 - İsteğe bağlı otomatik hava/deprem yayınları ve zamanlanmış kanal mesajları.
 - APRS-IS köprüsü, isteğe bağlı ACK ve özgün kanal/DM yönlendirmesi.
 - Telegram grup köprüsü; iki yön bağımsız açılıp kapatılabilir.
+- İsteğe bağlı MEDPOV nöbetçi eczane sorguları (API anahtarı gerekli; il/ilçe, kaynak ve tarih).
 - İsteğe bağlı AI bilgi sorguları (HA AI Task), izinli kanal/düğüm ayarları ve kota.
 - TX kuyruğu, kullanıcı süre koruması, tekrar/döngü önleme, loglar ve ayar yedeği.
 
@@ -63,7 +64,7 @@ Home Assistant OS üzerinde yerel eklenti olarak çalışır. BETA9 paketinde aa
 
 ## Home Assistant mağazası üzerinden kurulum
 
-**Dağıtım durumu:** Bu dal AI test eklentisi içindir. Mevcut test eklentisinde 1.0.0-beta18 sürümünü güncelleyin; ana dalın eklentisi ayrı kalır. Canlı HAOS/RF testi ayrıca gereklidir.
+**Dağıtım durumu:** Bu dal AI test eklentisi içindir. Mevcut test eklentisinde 1.0.0-beta19 sürümünü güncelleyin; ana dalın eklentisi ayrı kalır. Canlı HAOS/RF testi ayrıca gereklidir.
 
 Kurulum adımları:
 
@@ -76,7 +77,7 @@ Yerel eklentiden geçişte önce HA ve panel ayar yedeği alın. Yerel kurulum i
 
 ## Sürüm durumu
 
-Güncel test sürümü: **1.0.0-beta18**. Değişiklikler: [CHANGELOG](ta1fm_meshbot/CHANGELOG.md).
+Güncel test sürümü: **1.0.0-beta19**. Değişiklikler: [CHANGELOG](ta1fm_meshbot/CHANGELOG.md).
 
 Sürüm numarası sadece `ta1fm_meshbot/version.py` içindeki `RELEASE` değerinden yönetilir. `python ta1fm_meshbot/package.py --sync-only` ile HA manifestleri ve README dosyaları güncellenir; `--check` ile doğrulanır.
 

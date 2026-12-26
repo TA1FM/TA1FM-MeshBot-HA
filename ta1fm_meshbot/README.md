@@ -1,6 +1,6 @@
-# TA1FM MeshBot – Home Assistant Edition V1.0.0 BETA18
+# TA1FM MeshBot – Home Assistant Edition V1.0.0 BETA19
 
-Güncel test sürümü: 1.0.0-beta18. Ayrıntılar için CHANGELOG.md dosyasına bakın. Panel ve HA bağlantı durumları ayrı gösterilir; son başarılı veri zamanı izlenebilir.
+Güncel test sürümü: 1.0.0-beta19. Ayrıntılar için CHANGELOG.md dosyasına bakın. Panel ve HA bağlantı durumları ayrı gösterilir; son başarılı veri zamanı izlenebilir.
 
 Mevcut AI test eklentisi üzerine güncelleme. Mevcut Daring-Designs Meshtastic UI v1.2.0-rc.1 veya uyumlu sonraki sürüm üzerinden HA olayları/eylemleri ile çalışır; ikinci radyo bağlantısı açmaz. SUPERVISOR_TOKEN otomatik sağlanır.
 
@@ -8,7 +8,7 @@ Mevcut AI test eklentisi üzerine güncelleme. Mevcut Daring-Designs Meshtastic 
 GitHub mağazasından yükleyenler, HA mağazasından güncellemeyi doğrudan uygulayabilir; aşağıdaki ZIP yöntemi yerel kurulum içindir.
 1. HA yedeği alın. Eski eklentiyi durdurun; kaldırmayın. Eski ZIP'i geri dönüş için saklayın.
 2. ZIP içindeki `ta1fm_meshbot` klasörünün dosyalarını mevcut yerel test eklentisinin `/addons/` altındaki dizinine üzerine yazın. Mevcut test slug değeri (`ta1fm_meshbot_beta11_test`) korunmalıdır; yeni slug oluşturmayın. `/data/settings.json` eklentinin kalıcı verisidir; dosya aktarımı bu dizine yapılmaz.
-3. HA uygulama/eklenti mağazasında sağ üst menüden güncellemeleri kontrol edin/yeniden yükleyin. Mevcut TA1FM MeshBot Test uygulamasında 1.0.0-beta18 güncellemesini uygulayın ve başlatın. Tarayıcıda paneli yenileyin.
+3. HA uygulama/eklenti mağazasında sağ üst menüden güncellemeleri kontrol edin/yeniden yükleyin. Mevcut TA1FM MeshBot Test uygulamasında 1.0.0-beta19 güncellemesini uygulayın ve başlatın. Tarayıcıda paneli yenileyin.
 4. Ayarların korunduğunu doğrulayın: CH2 (CH-TA1FM ise), yalnızca kanal, geldiği kanal/özel mesaj, MQTT RX tercihi mevcut ayara göre; varsayılan kapalı. Yeni kurulum varsayılanı da CH2 ve kanal cevabıdır. BETA1 PING TEST otomasyonu kapalı kalmalıdır. Otomatik deprem bildirimi varsayılan kapalıdır.
 5. Komutları sırayla test edin; aynı kullanıcı için varsayılan 30 sn ara bırakın. Diğer kanallardan gelen sorgulara cevap verilmemelidir.
 
@@ -89,3 +89,12 @@ Doğrudan fiyat sorguları (ör. `/ai dolar kaç TL?`, `/ai gram altın fiyatı`
 Varsayılan yanıt yalnızca gönderene iletilir; kanal mesajlarına ve kanala cevap vermeye panelden ayrıca izin verilebilir. MQTT her zaman kapalıdır.
 İzinli ID listesi güvenlik kimliği doğrulaması değildir; kişisel veri veya gizli bilgi göndermeyin.
 Soru AI sağlayıcısına gider, sağlayıcı kullanım ücreti uygulayabilir. Her deneme (başarısız dahil) günlük kotadan düşer.
+
+
+### Nöbetçi eczane (MEDPOV)
+- [Developer paneli](https://eczane.medpov.com/developers) üzerinden ücretsiz hesap/API anahtarı oluşturun; anahtarı yalnız MeshBot yönetim paneline girin.
+- Nöbetçi eczane ve AI servislerini etkinleştirin. Genel bot, AI kanal/düğüm/RF izinleri, günlük kota ve sorgu aralığı geçerlidir.
+- `/ai nöbetçi eczane` varsayılan il/ilçe; `/ai Tekirdağ Çorlu nöbetçi eczane` belirli konum. Sadece ilçeyi yazarsanız varsayılan il kullanılır. İl belirtilip ilçe belirtilmezse il geneli sorgulanır.
+- En fazla 1–3 kayıttan 200 bayta sığan kadarı gönderilir. Uzun adres ... ile kısaltılabilir; telefon, tarih ve kaynak korunur. Gitmeden önce telefonla teyit edin.
+- MEDPOV nöbet günü Türkiye saati 09:00'da değişir. Eski/doğrulanamayan tarih, geçersiz anahtar, API kesintisi veya kota durumunda tahmin yapılmaz. Nöbet verisi sadece /duty API'sinden okunur.
+- Anahtar tam JSON yedekte yer alır; dosyayı özel saklayın. Normal panel state ve loglarda anahtar görünmez.

@@ -15,6 +15,7 @@ from email.utils import parsedate_to_datetime
 from html import unescape
 from version import VERSION
 from ai_task_bridge import AITaskBridge, validate_ai, ai_question
+from pharmacy import DEFAULTS as PHARMACY_DEFAULTS, PharmacyService, validate as validate_pharmacy, is_query as pharmacy_query, duty_day
 from aprs_bridge import Bridge, CALL, calls
 from quake_objects import QuakeObjects
 from telegram_bridge import TelegramBridge, TOKEN, CHAT, tg_users
@@ -48,7 +49,7 @@ DEFAULT = dict(enabled=False, prefix='/testbot', channels='0,1,2',
                tg_enabled=False,tg_out=True,tg_in=False,tg_token="",tg_chat="",tg_channels="2",tg_tx_channel="2",
                tg_entry="",tg_signal=True,tg_botmsg=True,tg_mqtt=True,tg_mode="all",tg_users="",tg_cooldown=30,
                ai_enabled=False, ai_entity="ai_task.google_ai_task", ai_nodes="", ai_access="allow", ai_banned="", ai_daily_limit=20, ai_cooldown=60,
-               ai_prefix='/ai', ai_channels='0,1,2', ai_scope='dm', ai_reply='dm', ai_legacy=True, ai_market_enabled=True)
+               ai_prefix='/ai', ai_channels='0,1,2', ai_scope='dm', ai_reply='dm', ai_legacy=True, ai_market_enabled=True, **PHARMACY_DEFAULTS)
 NEWS_FEEDS = {
     'trt_gundem': ('TRT Haber', 'https://www.trthaber.com/gundem_articles.rss'),
     'trt_son': ('TRT Haber', 'https://www.trthaber.com/sondakika_articles.rss'),
@@ -287,10 +288,12 @@ def validate(obj):
         if s['tg_out'] and not set(s['tg_channels'].split(',')).issubset(s['channels'].split(',')): raise ValueError('Telegram takip kanalları genel izinli listede olmalı.')
         if s['tg_in'] and s['tg_tx_channel'] not in s['channels'].split(','): raise ValueError('Telegram TX kanalı genel izinli listede olmalı.')
     validate_ai(s,obj)
+    validate_pharmacy(s,obj,city_id)
     return s
 
 
 class Bot:
+    pharmacy_query = staticmethod(pharmacy_query)
     news_query = staticmethod(news_query)
     recent_quakes = staticmethod(recent_quakes)
     weather_query = staticmethod(weather_query)
@@ -345,6 +348,7 @@ class Bot:
 
         self.quake_objects=QuakeObjects(self,DATA/'quake_objects.json')
         self.ai=AITaskBridge(self,DATA/'ai_quota.json')
+        self.pharmacy=PharmacyService(self,CITIES)
 
     def log(self, kind, msg):
         line = f"{datetime.now(TZ):%H:%M:%S} [{kind}] {msg}"
@@ -352,15 +356,18 @@ class Bot:
         logging.info('[%s] %s', kind, msg)
 
     def set_cfg(self, obj, restore=False):
-        obj=dict(obj) if restore else {k:v for k,v in obj.items() if k not in ('aprs_pass','tg_token') or v}
+        obj=dict(obj) if restore else {k:v for k,v in obj.items() if k not in ('aprs_pass','tg_token','pharmacy_api_key') or v}
         if obj.pop('tg_clear_token',False) is True:
             obj.update(tg_token='',tg_enabled=False)
+        if obj.pop('pharmacy_clear_key',False) is True:
+            obj.update(pharmacy_api_key='',pharmacy_enabled=False)
         new = validate({**self.cfg, **obj})
         p = DATA/'settings.tmp'
         p.write_text(json.dumps(new, ensure_ascii=False, indent=2))
         p.replace(DATA/'settings.json')
         old = self.cfg
         self.cfg = new
+        if any(old[k]!=new[k] for k in PHARMACY_DEFAULTS): self.pharmacy.reset()
         if old['aprs_ack'] and not new['aprs_ack']: self.bridge.pending.clear()
         if new == old:
             self.log('AYAR','Ayarlar kaydedildi; zamanlama ve kuyruk değişmedi.')
@@ -398,6 +405,9 @@ class Bot:
         if merged['tg_enabled'] is True and not merged.get('tg_token'):
             merged['tg_enabled']=False
             warnings.append('Telegram token eksik; köprü kapalı. Bilgiyi girip yeniden etkinleştirin.')
+        if merged['pharmacy_enabled'] is True and not merged.get('pharmacy_api_key'):
+            merged['pharmacy_enabled']=False
+            warnings.append('MEDPOV anahtarı eksik; eczane servisi kapalı. Anahtarı girip yeniden etkinleştirin.')
         self.set_cfg(merged,restore=True)
         return warnings
 
@@ -810,6 +820,8 @@ class Bot:
                     self.drop('Telegram köprü TX iptal'); continue
                 if d['type']=='ai_reply' and not self.ai.eligible({**d,'type':d.get('ai_kind')}):
                     self.drop('AI: TX izni kaldırıldı.'); continue
+                if d.get('pharmacy_day') and d['pharmacy_day']!=duty_day(self.pharmacy.now()):
+                    result=branded('Nöbet günü değişti; eczane sorgusunu yenileyin.')
                 self.phase='Gönderiliyor'
                 payload=dict(channel=d['channel'],message=result)
                 if d['config_entry_id']: payload['config_entry_id']=d['config_entry_id']
@@ -861,7 +873,7 @@ class Bot:
             return dict(sender=d.get('from_name') or d.get('from') or 'AFAD',channel=d['channel'],query=q[:120],phase=phase,age=int(time.monotonic()-received))
         items=[row(x,'Kuyrukta') for x in self.pending.values()]
         if self.current and self.current[0]==self.generation: items.insert(0,row(self.current,self.phase))
-        return dict(version=VERSION,connected=self.connected,ai=self.ai.state(),quake_objects=self.quake_objects.state(),settings={k:v for k,v in self.cfg.items() if k not in ('aprs_pass','tg_token')},telegram_stats=self.telegram.stats,telegram_status=self.telegram.status,telegram_poll=self.telegram.poll_status,telegram_token_set=bool(self.cfg['tg_token']),aprs_connected=self.bridge.ready(),aprs_stats=self.bridge.stats,stats=self.stats,
+        return dict(version=VERSION,connected=self.connected,ai=self.ai.state(),pharmacy=self.pharmacy.state(),quake_objects=self.quake_objects.state(),settings={k:v for k,v in self.cfg.items() if k not in ('aprs_pass','tg_token','pharmacy_api_key')},telegram_stats=self.telegram.stats,telegram_status=self.telegram.status,telegram_poll=self.telegram.poll_status,telegram_token_set=bool(self.cfg['tg_token']),aprs_connected=self.bridge.ready(),aprs_stats=self.bridge.stats,stats=self.stats,
                     queue=len(items),pending=items,weather_wait=(max(0,math.ceil(self.weather_next-time.monotonic())) if self.weather_next is not None else None),tx_wait=max(0,math.ceil(self.cfg['tx_gap']-(time.monotonic()-self.last_tx))),uptime=int(time.monotonic()-self.started),logs=list(self.logs))
 
 

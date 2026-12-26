@@ -1,5 +1,11 @@
 # Sürüm geçmişi
 
+## 1.0.0-beta19
+- AI nöbetçi eczane sorguları için isteğe bağlı MEDPOV veri servisi, il/ilçe ve ortak AI izinleri/kotası.
+- 09:00 nöbet günü geçişi, tarih ve konum doğrulaması, güncel verisi olmayan isteklerde güvenli cevap ve 429 Retry-After koruması.
+- Panelde anahtar, varsayılan konum, kayıt sayısı, önbellek ve servis durumu; anahtar normal state/log verisinden gizlenir.
+- 200 UTF-8 bayt içinde tarih, kaynak ve telefonla teyit uyarısı; sığan kayıtlar gösterilir.
+
 ## 1.0.0-beta18
 - Panelde yanlış bağlantı uyarısına neden olan tanımsız JavaScript değişkeni kaldırıldı.
 - Panel API, HA bağlantısı ve görüntüleme hataları ayrıldı; son başarılı veri zamanı ve otomatik yeniden deneme eklendi.

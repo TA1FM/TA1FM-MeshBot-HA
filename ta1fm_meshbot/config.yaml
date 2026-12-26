@@ -1,5 +1,5 @@
-name: "TA1FM MeshBot 1.0.0 BETA18 Test"
-version: "1.0.0-beta18"
+name: "TA1FM MeshBot 1.0.0 BETA19 Test"
+version: "1.0.0-beta19"
 slug: ta1fm_meshbot_beta11_test
 description: Meshtastic bilgi botu - Home Assistant Edition
 url: https://github.com/TA1FM/TA1FM-MeshBot-HA
@@ -13,7 +13,7 @@ homeassistant_api: true
 ingress: true
 ingress_port: 8099
 panel_icon: mdi:robot
-panel_title: "TA1FM MeshBot 1.0.0 BETA18 Test"
+panel_title: "TA1FM MeshBot 1.0.0 BETA19 Test"
 panel_admin: true
 options: {}
 schema: {}

@@ -52,6 +52,7 @@ Köprülerin ve ilgili kanal izinlerinin açık olması gerekir. Telegram komut 
 - İsteğe bağlı otomatik hava/deprem yayınları ve zamanlanmış kanal mesajları.
 - APRS-IS köprüsü, isteğe bağlı ACK ve özgün kanal/DM yönlendirmesi.
 - Telegram grup köprüsü; iki yön bağımsız açılıp kapatılabilir.
+- İsteğe bağlı MEDPOV nöbetçi eczane sorguları (API anahtarı gerekli; il/ilçe, kaynak ve tarih).
 - İsteğe bağlı AI bilgi sorguları (HA AI Task), izinli kanal/düğüm ayarları ve kota.
 - TX kuyruğu, kullanıcı süre koruması, tekrar/döngü önleme, loglar ve ayar yedeği.
 

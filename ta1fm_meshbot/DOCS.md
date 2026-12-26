@@ -28,3 +28,12 @@ Doğrudan fiyat sorguları (ör. `/ai dolar kaç TL?`, `/ai gram altın fiyatı`
 Varsayılan yanıt yalnızca gönderene iletilir; kanal mesajlarına ve kanala cevap vermeye panelden ayrıca izin verilebilir. MQTT her zaman kapalıdır.
 İzinli ID listesi güvenlik kimliği doğrulaması değildir; kişisel veri veya gizli bilgi göndermeyin.
 Soru AI sağlayıcısına gider, sağlayıcı kullanım ücreti uygulayabilir. Her deneme (başarısız dahil) günlük kotadan düşer.
+
+
+### Nöbetçi eczane (MEDPOV)
+- [Developer paneli](https://eczane.medpov.com/developers) üzerinden ücretsiz hesap/API anahtarı oluşturun; anahtarı yalnız MeshBot yönetim paneline girin.
+- Nöbetçi eczane ve AI servislerini etkinleştirin. Genel bot, AI kanal/düğüm/RF izinleri, günlük kota ve sorgu aralığı geçerlidir.
+- `/ai nöbetçi eczane` varsayılan il/ilçe; `/ai Tekirdağ Çorlu nöbetçi eczane` belirli konum. Sadece ilçeyi yazarsanız varsayılan il kullanılır. İl belirtilip ilçe belirtilmezse il geneli sorgulanır.
+- En fazla 1–3 kayıttan 200 bayta sığan kadarı gönderilir. Uzun adres ... ile kısaltılabilir; telefon, tarih ve kaynak korunur. Gitmeden önce telefonla teyit edin.
+- MEDPOV nöbet günü Türkiye saati 09:00'da değişir. Eski/doğrulanamayan tarih, geçersiz anahtar, API kesintisi veya kota durumunda tahmin yapılmaz. Nöbet verisi sadece /duty API'sinden okunur.
+- Anahtar tam JSON yedekte yer alır; dosyayı özel saklayın. Normal panel state ve loglarda anahtar görünmez.
